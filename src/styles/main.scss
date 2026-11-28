@@ -351,11 +351,11 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .range-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .range-heading strong { color: var(--rvm-accent); }
 .range-heading output { display: grid; place-items: center; min-width: 42px; height: 42px; border-radius: 50%; background: var(--rvm-surface-2); font-weight: 700; }
-.water-flow input[type='range'] { width: 100%; height: 34px; margin: 0; background: transparent; cursor: pointer; appearance: none; -webkit-appearance: none; }
-.water-flow input[type='range']::-webkit-slider-runnable-track { height: 8px; border-radius: 999px; background: linear-gradient(90deg, var(--rvm-accent) var(--fill, 0%), color-mix(in srgb, var(--rvm-text) 14%, transparent) var(--fill, 0%)); }
-.water-flow input[type='range']::-moz-range-track { height: 8px; border-radius: 999px; background: linear-gradient(90deg, var(--rvm-accent) var(--fill, 0%), color-mix(in srgb, var(--rvm-text) 14%, transparent) var(--fill, 0%)); }
-.water-flow input[type='range']::-webkit-slider-thumb { width: 20px; height: 20px; margin-top: -6px; border: 2px solid var(--rvm-surface); border-radius: 50%; background: var(--rvm-accent); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); appearance: none; -webkit-appearance: none; }
-.water-flow input[type='range']::-moz-range-thumb { width: 18px; height: 18px; border: 2px solid var(--rvm-surface); border-radius: 50%; background: var(--rvm-accent); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); }
+.water-flow input[type='range'], .robot-volume input[type='range'] { width: 100%; height: 34px; margin: 0; background: transparent; cursor: pointer; appearance: none; -webkit-appearance: none; }
+.water-flow input[type='range']::-webkit-slider-runnable-track, .robot-volume input[type='range']::-webkit-slider-runnable-track { height: 8px; border-radius: 999px; background: linear-gradient(90deg, var(--rvm-accent) var(--fill, 0%), color-mix(in srgb, var(--rvm-text) 14%, transparent) var(--fill, 0%)); }
+.water-flow input[type='range']::-moz-range-track, .robot-volume input[type='range']::-moz-range-track { height: 8px; border-radius: 999px; background: linear-gradient(90deg, var(--rvm-accent) var(--fill, 0%), color-mix(in srgb, var(--rvm-text) 14%, transparent) var(--fill, 0%)); }
+.water-flow input[type='range']::-webkit-slider-thumb, .robot-volume input[type='range']::-webkit-slider-thumb { width: 20px; height: 20px; margin-top: -6px; border: 2px solid var(--rvm-surface); border-radius: 50%; background: var(--rvm-accent); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); appearance: none; -webkit-appearance: none; }
+.water-flow input[type='range']::-moz-range-thumb, .robot-volume input[type='range']::-moz-range-thumb { width: 18px; height: 18px; border: 2px solid var(--rvm-surface); border-radius: 50%; background: var(--rvm-accent); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); }
 .saved-profiles { margin-top: 16px; }
 .saved-profiles > span { color: var(--rvm-muted); font-size: 13px; font-weight: 600; }
 .saved-profiles > div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
@@ -465,15 +465,12 @@ select option, select optgroup { color: #1c1c1e; background-color: #fff; }
 .app-water-low, .app-water-high { position: absolute; top: 50%; display: grid; color: var(--rvm-muted); transform: translateY(-50%); pointer-events: none; }
 .app-water-low { left: 20%; }
 .app-water-high { right: 18%; }
-// Robot volume: the card's pill slider, filled with the accent up to the current level.
+// Robot volume: a thin themed slider across the whole row, value at the end.
 .robot-volume-row { padding: 10px 16px 14px; border-top: 1px solid var(--rvm-border); }
-.app-water.robot-volume { height: 44px; background: linear-gradient(90deg, color-mix(in srgb, var(--rvm-accent) 55%, transparent) var(--fill), color-mix(in srgb, var(--rvm-text) 9%, transparent) var(--fill)); }
-.app-water.robot-volume output { top: 4px; left: clamp(22px, var(--fill), calc(100% - 22px)); width: 36px; height: 36px; font-size: 12px; color: var(--rvm-text); background: var(--rvm-surface-2); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); }
-.app-water.robot-volume .app-water-low { left: 14px; }
-.app-water.robot-volume .app-water-high { right: 14px; }
-.app-water.robot-volume svg { width: 18px; height: 18px; }
-.app-water.robot-volume:has(input:disabled) { opacity: 0.5; }
-.app-water.robot-volume:has(input:disabled) input { cursor: default; }
+.robot-volume { display: flex; align-items: center; gap: 12px; width: 100%; }
+.robot-volume input[type='range'] { flex: 1 1 auto; min-width: 0; }
+.robot-volume output { min-width: 44px; color: var(--rvm-muted); font-variant-numeric: tabular-nums; text-align: right; }
+.robot-volume input[type='range']:disabled { opacity: 0.5; cursor: default; }
 .schedule-no-options { display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 14px 0 0; padding: 28px 16px; border: 1px solid var(--rvm-border); border-radius: 20px; color: var(--rvm-muted); text-align: center; }
 .schedule-no-options ha-icon { color: var(--rvm-accent); --mdc-icon-size: 44px; }
 .schedule-rooms-list { margin-top: 14px; overflow: hidden; border: 1px solid var(--rvm-border); border-radius: 18px; }
