@@ -54,7 +54,7 @@ describe('robot panel', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Robot' }));
     const dialog = screen.getByRole('dialog', { name: 'Robot settings' });
     expect(within(dialog).getByRole('slider', { name: 'Volume' })).toHaveValue('40');
-    expect(dialog).toHaveTextContent('40 %');
+    expect(dialog).toHaveTextContent('40%');
     expect(within(dialog).getByRole('switch', { name: 'Do not disturb' })).toBeChecked();
     expect(within(dialog).getByRole('switch', { name: 'Off-peak charging' })).not.toBeChecked();
     expect(within(dialog).getAllByLabelText('From').map((input) => (input as HTMLInputElement).value)).toEqual(['22:00', '00:00']);

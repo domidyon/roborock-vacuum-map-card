@@ -1,5 +1,5 @@
-import { Activity, BarChart3, BatteryCharging, ChevronLeft, MoonStar, Volume2 } from 'lucide-react';
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { Activity, BarChart3, BatteryCharging, ChevronLeft, MoonStar, Volume1, Volume2 } from 'lucide-react';
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { t, type TranslationKey } from '../i18n';
 import { formatRelativeTime, stateText } from './card/format';
 import { useDialog } from './useDialog';
@@ -100,10 +100,12 @@ function VolumeRow({ hass, entityId, label, disabled, onChange }: { hass: HomeAs
     const number = Number(next);
     if (Number.isFinite(number) && number !== current) onChange(number);
   });
+  const fill = max > min ? ((shown - min) / (max - min)) * 100 : 0;
+  // The section heading already names the setting, so the slider takes the whole row.
   return (
-    <label className="dock-setting-row robot-volume-row">
-      <span>{label}</span>
-      <span className="robot-volume">
+    <div className="robot-volume-row">
+      <label className="app-water robot-volume" style={{ '--fill': `${fill}%` } as CSSProperties}>
+        <span className="app-water-low"><Volume1 /></span>
         <input
           ref={ref}
           type="range"
@@ -115,9 +117,10 @@ function VolumeRow({ hass, entityId, label, disabled, onChange }: { hass: HomeAs
           disabled={disabled || !Number.isFinite(current)}
           onInput={(event) => setDraft({ value: Number((event.target as HTMLInputElement).value), base: current })}
         />
-        <output>{Number.isFinite(current) ? `${shown}${unit ? ` ${unit}` : ''}` : '—'}</output>
-      </span>
-    </label>
+        <output>{Number.isFinite(current) ? `${shown}${unit === '%' ? '%' : unit ? ` ${unit}` : ''}` : '—'}</output>
+        <span className="app-water-high"><Volume2 /></span>
+      </label>
+    </div>
   );
 }
 

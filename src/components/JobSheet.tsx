@@ -201,6 +201,7 @@ export function JobSheet({
                     </div>
                     <input
                       type="range"
+                      style={{ '--fill': `${waterOptions.length > 1 ? (waterIndex / (waterOptions.length - 1)) * 100 : 0}%` } as CSSProperties}
                       min="0"
                       max={waterOptions.length - 1}
                       step="1"
