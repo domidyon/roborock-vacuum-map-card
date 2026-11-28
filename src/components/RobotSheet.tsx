@@ -1,4 +1,4 @@
-import { Activity, BarChart3, BatteryCharging, ChevronLeft, MoonStar, Volume1, Volume2 } from 'lucide-react';
+import { Activity, BarChart3, BatteryCharging, ChevronLeft, MoonStar, Volume2 } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { t, type TranslationKey } from '../i18n';
 import { formatRelativeTime, stateText } from './card/format';
@@ -104,11 +104,11 @@ function VolumeRow({ hass, entityId, label, disabled, onChange }: { hass: HomeAs
   // The section heading already names the setting, so the slider takes the whole row.
   return (
     <div className="robot-volume-row">
-      <label className="app-water robot-volume" style={{ '--fill': `${fill}%` } as CSSProperties}>
-        <span className="app-water-low"><Volume1 /></span>
+      <label className="robot-volume">
         <input
           ref={ref}
           type="range"
+          style={{ '--fill': `${fill}%` } as CSSProperties}
           aria-label={label}
           min={min}
           max={max}
@@ -118,7 +118,6 @@ function VolumeRow({ hass, entityId, label, disabled, onChange }: { hass: HomeAs
           onInput={(event) => setDraft({ value: Number((event.target as HTMLInputElement).value), base: current })}
         />
         <output>{Number.isFinite(current) ? `${shown}${unit === '%' ? '%' : unit ? ` ${unit}` : ''}` : '—'}</output>
-        <span className="app-water-high"><Volume2 /></span>
       </label>
     </div>
   );
