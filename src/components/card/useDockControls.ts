@@ -17,8 +17,8 @@ export function useDockControls(
     if (dockPending) return;
     setDockPending(t(language, 'settingSaved'));
     try {
+      // A setting applies at once: no "saved" message, only an error if it fails.
       await executeDockSetting(hassRef.current, config, setting, value);
-      setToast(t(language, 'settingSaved'));
     } catch (error) {
       const message = error instanceof DockExecutionError ? `${error.operation}: ${error.message}` : String(error);
       setToast(message);
@@ -75,7 +75,6 @@ export function useDockControls(
     setDockPending(t(language, 'settingSaved'));
     try {
       await hassRef.current.callService('switch', enabled ? 'turn_on' : 'turn_off', {}, { entity_id: entityId });
-      setToast(t(language, 'settingSaved'));
     } catch (error) {
       setToast(`child_lock: ${error instanceof Error ? error.message : String(error)}`);
     } finally {

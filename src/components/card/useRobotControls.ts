@@ -19,8 +19,8 @@ export function useRobotControls(
     busy.current = true;
     setRobotPending(t(language, 'settingSaved'));
     try {
+      // A setting applies at once: no "saved" message, only an error if it fails.
       await call();
-      setToast(t(language, 'settingSaved'));
     } catch (error) {
       setToast(`${operation}: ${error instanceof Error ? error.message : String(error)}`);
     } finally {
