@@ -6,6 +6,8 @@
 - The robot panel also lists system health from entities the card already uses: robot and dock errors, mop and water tank attached, robot water, clean and dirty water tanks and cleaning fluid. Problems are listed first and highlighted.
 - Add a *Schedule* button that schedules cleanings with the [Scheduler integration](https://github.com/nielsfaber/scheduler-component): list the robot's schedules with their next run, switch them on and off, and create, edit or delete them. Each schedule runs a script (the preset scripts the editor creates, or the jobs in `schedule_actions`), so it runs without a dashboard open. Schedules with several times or actions are listed but edited in the Scheduler card. The schedule editor follows the Roborock app: job tabs, each choice with its current value and a pill of icon buttons (deep routes highlighted as time-consuming), a water-flow slider with the app's levels, room rows, and each schedule lists its rooms and choices.
 - Native select lists are readable on translucent themes (dark text on a light list).
+- Pop-up sheets (robot, dock, schedules, job) open in the middle of the part of the card that is on screen, below Home Assistant's dashboard bar, and then stay in that place on the card: the page keeps scrolling and the sheet moves with the card. Every sheet has a *Back* button. Their glass comes from the theme (`--card-popup-background` / `--card-popup-backdrop-filter`, then the theme's dialog surface), and the card stays visible around them without dimming.
+- The card surface follows `--ha-card-background` first, like Home Assistant's own cards, so glass themes no longer need `card_mod` on this card.
 
 ## 0.10.0 — 2026-11-25
 
