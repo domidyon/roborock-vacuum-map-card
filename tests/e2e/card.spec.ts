@@ -123,7 +123,7 @@ test('retains the draft and never starts cleaning after a settings error', async
   expect(calls.some((call) => call.service === 'clean_area')).toBe(false);
 });
 
-test('sheets stay inside the card and the page keeps scrolling behind them', async ({ page }) => {
+test('sheets open in the middle of the card on screen and move with the card while the page scrolls', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/?view=element');
   const card = page.locator('roborock-vacuum-map-card');
@@ -137,13 +137,21 @@ test('sheets stay inside the card and the page keeps scrolling behind them', asy
   expect(box.x + box.width).toBeLessThanOrEqual(cardBox.x + cardBox.width + 1);
   expect(box.y).toBeGreaterThanOrEqual(Math.max(0, cardBox.y) - 1);
   expect(box.y + box.height).toBeLessThanOrEqual(Math.min(900, cardBox.y + cardBox.height) + 1);
+  // Centred on the part of the card that is on screen.
+  const visibleTop = Math.max(0, cardBox.y);
+  const visibleBottom = Math.min(900, cardBox.y + cardBox.height);
+  expect(Math.abs(box.y + box.height / 2 - (visibleTop + visibleBottom) / 2)).toBeLessThan(2);
 
-  // The page is not locked while a sheet is open, and the sheet stays on screen.
+  // The page keeps scrolling while a sheet is open, and the sheet stays in the same place on the
+  // card: it moves with the card, not inside it.
+  await page.waitForTimeout(300); // the 0.2 s opening animation
+  const offset = async () => (await dialog.boundingBox())!.y - (await card.boundingBox())!.y;
   const before = await page.evaluate(() => window.scrollY);
+  const offsetBefore = await offset();
   await page.mouse.move(100, 400);
-  await page.mouse.wheel(0, 400);
+  await page.mouse.wheel(0, 200);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before);
-  await expect(dialog).toBeInViewport();
+  expect(Math.abs((await offset()) - offsetBefore)).toBeLessThan(1);
 
   await page.getByRole('button', { name: 'Back' }).click();
   await expect(dialog).toBeHidden();
