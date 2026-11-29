@@ -264,10 +264,21 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 }
 
 .sheet-layer { position: absolute; inset: 0; z-index: 5; padding: 12px; overflow: clip; border-radius: inherit; }
-// The sheet rides on the card and stays in view while the page scrolls under the top bar.
+// Without the card element's measurements the sheet rides on the card and stays in view while
+// the page scrolls under the top bar.
 .sheet-layer > .job-sheet { position: sticky; top: calc(var(--header-height, 56px) + 12px); margin: 0 auto; max-height: min(100%, calc(100dvh - var(--header-height, 56px) - 130px)); }
+// The card element measures the parts of the card hidden above and below the screen (main.tsx):
+// added to the layer's padding, they centre the sheet on the part of the card that is on screen.
+:host([sheet-centred]) .sheet-layer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(var(--rvm-sheet-hidden-top, 0px) + 12px) 12px calc(var(--rvm-sheet-hidden-bottom, 0px) + 12px);
+}
+:host([sheet-centred]) .sheet-layer > .job-sheet { position: relative; top: auto; margin: 0; max-height: 100%; }
 .roborock-card:has(> .sheet-layer), .roborock-card:has(.sheet-layer) { overflow: clip; }
-.sheet-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: inherit; background: rgba(0, 0, 0, 0.28); backdrop-filter: var(--ha-dialog-scrim-backdrop-filter, none); -webkit-backdrop-filter: var(--ha-dialog-scrim-backdrop-filter, none); cursor: default; }
+// The card stays visible around the sheet: no dimming or blur behind it.
+.sheet-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: inherit; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; cursor: default; }
 .job-sheet {
   position: relative;
   display: flex;
@@ -629,6 +640,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, .room-hitbox:fo
   .assisted-actions button { width: 100%; }
   .transport { flex-wrap: wrap; }
   .sheet-layer { padding: 8px; }
+  :host([sheet-centred]) .sheet-layer { padding: calc(var(--rvm-sheet-hidden-top, 0px) + 8px) 8px calc(var(--rvm-sheet-hidden-bottom, 0px) + 8px); }
   .job-sheet header { padding: 12px 14px 10px; }
   .sheet-body { padding: 4px 14px 16px; }
   .dock-actions { grid-template-columns: 1fr; }
