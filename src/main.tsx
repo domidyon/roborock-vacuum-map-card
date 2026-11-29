@@ -64,18 +64,26 @@ export class RoborockVacuumMapCard extends ReactElement {
   private sheetObserver?: MutationObserver;
   private sheetOpen = false;
 
-  // Sheets are position:fixed. Expose the visible part of the card's own box as CSS vars,
-  // so a sheet opens inside the card (like the main card window), not over the whole page.
+  // A sheet opens over the card, centred on the part of the card that is on screen (below Home
+  // Assistant's own top bar): the card's hidden parts above and below become the sheet layer's
+  // extra top and bottom padding. They are measured when the sheet opens and then kept, so the
+  // sheet stays in the same place on the card while the page scrolls (it moves with the card).
   private updateSheetInset = () => {
-    // The sheet covers only the part of the card that is on screen, below Home Assistant's own top bar.
-    const rect = this.getBoundingClientRect();
-    const width = window.innerWidth || document.documentElement.clientWidth;
-    const height = window.innerHeight || document.documentElement.clientHeight;
-    this.style.setProperty('--rvm-sheet-left', `${Math.max(0, rect.left)}px`);
-    this.style.setProperty('--rvm-sheet-right', `${Math.max(0, width - rect.right)}px`);
-    this.style.setProperty('--rvm-sheet-top', `${Math.max(0, rect.top, topBarBottom())}px`);
-    this.style.setProperty('--rvm-sheet-bottom', `${Math.max(0, height - rect.bottom)}px`);
+    if (this.sheetOpen) return;
+    this.measureSheetInset();
   };
+
+  private measureSheetInset() {
+    const rect = this.getBoundingClientRect();
+    const height = window.innerHeight || document.documentElement.clientHeight;
+    const visibleTop = Math.max(rect.top, topBarBottom());
+    const visibleBottom = Math.min(rect.bottom, height);
+    const hiddenTop = Math.max(0, Math.min(rect.height, visibleTop - rect.top));
+    const hiddenBottom = Math.max(0, Math.min(rect.height - hiddenTop, rect.bottom - visibleBottom));
+    this.style.setProperty('--rvm-sheet-hidden-top', `${Math.round(hiddenTop)}px`);
+    this.style.setProperty('--rvm-sheet-hidden-bottom', `${Math.round(hiddenBottom)}px`);
+    this.setAttribute('sheet-centred', '');
+  }
 
   // While a sheet is open the page behind it must not scroll: wheel, touch and scroll keys
   // only reach a scrollable area inside the sheet itself.
@@ -104,9 +112,10 @@ export class RoborockVacuumMapCard extends ReactElement {
     const open = Boolean(this.container.querySelector('.sheet-layer'));
     if (open === this.sheetOpen) return;
     this.sheetOpen = open;
-    // The page keeps scrolling while a sheet is open: the sheet sits on the card and stays in
-    // view with position: sticky, so nothing needs to be measured or locked here.
-    if (!open) {
+    // The page keeps scrolling while a sheet is open; the sheet stays where it opened on the card.
+    if (open) {
+      this.measureSheetInset();
+    } else {
       this.releaseSheet();
     }
   };
