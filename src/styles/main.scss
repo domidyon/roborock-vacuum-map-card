@@ -281,11 +281,11 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   overflow: hidden;
   border-radius: var(--ha-card-border-radius, 18px);
   border: var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, var(--rvm-border));
-  // Lighter glass than a full dialog: the theme's dialog surface at ~60% strength over the
-  // card's own blur. Themes can set --card-popup-background / --card-popup-backdrop-filter.
-  background: var(--card-popup-background, color-mix(in srgb, var(--ha-dialog-surface-background, var(--rvm-surface)) 62%, transparent));
-  backdrop-filter: var(--card-popup-backdrop-filter, var(--ha-card-backdrop-filter, var(--ha-dialog-surface-backdrop-filter, blur(10px) saturate(1.2))));
-  -webkit-backdrop-filter: var(--card-popup-backdrop-filter, var(--ha-card-backdrop-filter, var(--ha-dialog-surface-backdrop-filter, blur(10px) saturate(1.2))));
+  // Surface and blur come from the theme: --card-popup-background / --card-popup-backdrop-filter,
+  // then the theme's dialog surface. Without either: 60% of the card surface, 10px blur.
+  background: var(--card-popup-background, var(--ha-dialog-surface-background, color-mix(in srgb, var(--rvm-surface) 60%, transparent)));
+  backdrop-filter: var(--card-popup-backdrop-filter, var(--ha-dialog-surface-backdrop-filter, blur(10px) saturate(1.2)));
+  -webkit-backdrop-filter: var(--card-popup-backdrop-filter, var(--ha-dialog-surface-backdrop-filter, blur(10px) saturate(1.2)));
   box-shadow: var(--dialog-box-shadow, 0 12px 32px rgba(0, 0, 0, 0.3));
   color: var(--primary-text-color);
   animation: rvm-sheet-in 0.2s ease-out;
