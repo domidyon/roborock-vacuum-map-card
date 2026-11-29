@@ -1,4 +1,4 @@
-import { ChevronLeft, Droplets, Lock, Trash2, Waves, Wind, Wrench } from 'lucide-react';
+import { ChevronLeft, Droplets, RotateCcw, Trash2, Waves, Wind, Wrench } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { DOCK_SETTING_DEFAULTS, DOCK_SETTING_ENTITIES, DOCK_SETTING_OPTIONS } from '../dock-settings';
 import { dockOptionText, t, type TranslationKey } from '../i18n';
@@ -65,12 +65,21 @@ function SettingSelect({
   onChange: (value: string) => void;
 }) {
   return (
-    <label className="dock-setting-row">
+    <label className="dock-setting-row select-row">
       <span>{label}</span>
       <select aria-label={label} value={value} disabled={disabled} onChange={(event) => onChange(event.target.value)}>
         {DOCK_SETTING_OPTIONS[setting].map((option) => <option key={option} value={option}>{optionLabel(language, option)}</option>)}
       </select>
     </label>
+  );
+}
+
+/** The list on its own, for a heading line that already names the setting. */
+function InlineSelect({ label, setting, value, language, disabled, onChange }: { label: string; setting: Exclude<DockSettingKey, 'auto_empty' | 'auto_dry'>; value: string; language?: Language; disabled: boolean; onChange: (value: string) => void }) {
+  return (
+    <select className="heading-select" aria-label={label} title={label} value={value} disabled={disabled} onChange={(event) => onChange(event.target.value)}>
+      {DOCK_SETTING_OPTIONS[setting].map((option) => <option key={option} value={option}>{optionLabel(language, option)}</option>)}
+    </select>
   );
 }
 
@@ -103,6 +112,35 @@ function SettingToggle({
   );
 }
 
+/** A group heading that carries the group's on/off switch on the right. */
+/**
+ * A heading that carries the group's list and, when Home Assistant has an entity for it, the
+ * group's on/off switch. Without that entity the card cannot know whether the setting is on, so
+ * it shows no switch at all, only the list.
+ */
+function SwitchHeading({ icon, title, label, checked, disabled, onChange, children }: { icon: ReactNode; title: string; label: string; checked?: boolean; disabled: boolean; onChange: (checked: boolean) => void; children?: ReactNode }) {
+  return (
+    <h3 className={children ? 'heading-with-control' : undefined}>
+      {icon}
+      <span>{title}</span>
+      {children}
+      {checked !== undefined && (
+        <button
+          type="button"
+          role="switch"
+          aria-label={label}
+          aria-checked={checked}
+          className={`dock-toggle group-switch ${checked ? 'active' : ''}`}
+          disabled={disabled}
+          onClick={() => onChange(!checked)}
+        >
+          <span />
+        </button>
+      )}
+    </h3>
+  );
+}
+
 export function DockSheet({
   hass,
   config,
@@ -126,6 +164,9 @@ export function DockSheet({
   const mopWashFrequency = String(currentSetting(hass, config, 'mop_wash_frequency'));
   const washMode = String(currentSetting(hass, config, 'wash_mode'));
   const washTemperature = String(currentSetting(hass, config, 'wash_temperature'));
+  // Auto-empty and auto-drying have an on/off switch only with an entity that reports them.
+  const hasAutoEmpty = Boolean(config.entities?.dock_auto_empty);
+  const hasAutoDry = Boolean(config.entities?.dock_auto_dry);
   const autoEmpty = Boolean(currentSetting(hass, config, 'auto_empty'));
   const emptyMode = String(currentSetting(hass, config, 'empty_mode'));
   const autoDry = Boolean(currentSetting(hass, config, 'auto_dry'));
@@ -172,32 +213,26 @@ export function DockSheet({
             <SettingSelect label={t(language, 'mopWashFrequency')} setting="mop_wash_frequency" value={mopWashFrequency} language={language} disabled={disabled} onChange={(value) => onSetting('mop_wash_frequency', value)} />
             <SettingSelect label={t(language, 'washingMode')} setting="wash_mode" value={washMode} language={language} disabled={disabled} onChange={(value) => onSetting('wash_mode', value)} />
             <SettingSelect label={t(language, 'washTemperature')} setting="wash_temperature" value={washTemperature} language={language} disabled={disabled} onChange={(value) => onSetting('wash_temperature', value)} />
-          </section>
-
-          <section className="dock-settings-group">
-            <h3><Trash2 />{t(language, 'dustbin')}</h3>
-            <SettingToggle label={t(language, 'autoEmpty')} checked={autoEmpty} disabled={disabled} onChange={(value) => onSetting('auto_empty', value)} />
-            <SettingSelect label={t(language, 'emptyMode')} setting="empty_mode" value={emptyMode} language={language} disabled={disabled} onChange={(value) => onSetting('empty_mode', value)} />
-          </section>
-
-          <section className="dock-settings-group">
-            <h3><Wind />{t(language, 'drying')}</h3>
-            <SettingToggle label={t(language, 'autoDry')} checked={autoDry} disabled={disabled} onChange={(value) => onSetting('auto_dry', value)} />
-            <SettingSelect label={t(language, 'dryDuration')} setting="dry_duration" value={dryDuration} language={language} disabled={disabled} onChange={(value) => onSetting('dry_duration', value)} />
-          </section>
-
-          <section className="dock-settings-group">
-            <h3><Lock />{t(language, 'safetyMaintenance')}</h3>
             {childLockEntity && <SettingToggle label={t(language, 'childLock')} checked={childLock} disabled={disabled} onChange={onChildLock} />}
-            <button type="button" className="drain-button" disabled>
+            <button type="button" className="drain-button" disabled title={t(language, 'drainWarning')}>
               <Droplets />
               <span><strong>{t(language, 'drainWaterTank')}</strong><small>{t(language, 'drainWarning')}</small></span>
             </button>
           </section>
 
+          <section className="dock-settings-group">
+            <SwitchHeading icon={<Trash2 />} title={t(language, hasAutoEmpty ? 'autoEmpty' : 'emptyMode')} label={t(language, 'autoEmpty')} checked={hasAutoEmpty ? autoEmpty : undefined} disabled={disabled} onChange={(value) => onSetting('auto_empty', value)}>
+              <InlineSelect label={t(language, 'emptyMode')} setting="empty_mode" value={emptyMode} language={language} disabled={disabled} onChange={(value) => onSetting('empty_mode', value)} />
+            </SwitchHeading>
+            <SwitchHeading icon={<Wind />} title={t(language, hasAutoDry ? 'autoDry' : 'drying')} label={t(language, 'autoDry')} checked={hasAutoDry ? autoDry : undefined} disabled={disabled} onChange={(value) => onSetting('auto_dry', value)}>
+              <InlineSelect label={t(language, 'dryDuration')} setting="dry_duration" value={dryDuration} language={language} disabled={disabled} onChange={(value) => onSetting('dry_duration', value)} />
+            </SwitchHeading>
+          </section>
+
           {maintenance.length > 0 && (
             <section className="dock-settings-group maintenance-group">
               <h3><Wrench />{t(language, 'maintenance')}</h3>
+              <div className="maintenance-grid">
               {maintenance.map((item) => (
                 <div className={`maintenance-row level-${item.level}`} key={item.kind}>
                   <span>{t(language, `consumable_${item.kind}` as TranslationKey)}</span>
@@ -206,17 +241,17 @@ export function DockSheet({
                     <small>{levelText(language, item)}</small>
                   </span>
                   {item.can_reset && onResetConsumable && (
-                    <button type="button" className="secondary" disabled={disabled} onClick={() => onResetConsumable(item)}>
-                      {t(language, 'resetConsumable')}
+                    <button type="button" className="secondary maintenance-reset" aria-label={t(language, 'resetConsumable')} title={t(language, 'resetConsumable')} disabled={disabled} onClick={() => onResetConsumable(item)}>
+                      <RotateCcw />
                     </button>
                   )}
                 </div>
               ))}
+              </div>
               {maintenance.some((item) => !item.can_reset) && <p className="maintenance-hint">{t(language, 'enableResetHint')}</p>}
             </section>
           )}
 
-          {pending && <p className="dock-pending" role="status">{pending}</p>}
         </div>
       </section>
     </div>

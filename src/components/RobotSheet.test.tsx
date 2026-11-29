@@ -74,13 +74,13 @@ describe('robot panel', () => {
 
     await userEvent.click(within(dialog).getByRole('switch', { name: 'Off-peak charging' }));
     await waitFor(() => expect(hass.callService).toHaveBeenCalledWith('switch', 'turn_on', {}, { entity_id: 'switch.robot_off_peak' }));
-    // One change at a time: wait for the panel to finish saving.
-    await waitFor(() => expect(dialog.querySelector('.dock-pending')).toBeNull());
+    // One change at a time: wait for the panel to finish saving (its controls come back).
+    await waitFor(() => expect(within(dialog).getByRole('switch', { name: 'Off-peak charging' })).not.toBeDisabled());
 
     const fromInput = within(dialog).getAllByLabelText('From')[0] as HTMLInputElement;
     fireEvent.change(fromInput, { target: { value: '23:15' } });
     await waitFor(() => expect(hass.callService).toHaveBeenCalledWith('time', 'set_value', { time: '23:15:00' }, { entity_id: 'time.robot_dnd_start' }));
-    await waitFor(() => expect(dialog.querySelector('.dock-pending')).toBeNull());
+    await waitFor(() => expect(within(dialog).getByRole('switch', { name: 'Off-peak charging' })).not.toBeDisabled());
 
     fireEvent.change(within(dialog).getByRole('slider', { name: 'Volume' }), { target: { value: '70' } });
     await waitFor(() => expect(hass.callService).toHaveBeenCalledWith('number', 'set_value', { value: 70 }, { entity_id: 'number.robot_volume' }));

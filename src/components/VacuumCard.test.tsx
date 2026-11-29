@@ -38,6 +38,18 @@ describe('relative time formatting', () => {
 });
 
 describe('vacuum card flows', () => {
+  it('shows no auto-empty or auto-drying switch without an entity that reports them, only their lists', async () => {
+    const hass = createHass();
+    const config = { ...configFixture, entities: { ...configFixture.entities, dock_auto_empty: undefined, dock_auto_dry: undefined } };
+    render(<VacuumCard hass={hass} config={config} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Dock station' }));
+    const dialog = screen.getByRole('dialog', { name: 'Dock station' });
+    expect(within(dialog).queryByRole('switch', { name: 'Auto-empty' })).toBeNull();
+    expect(within(dialog).queryByRole('switch', { name: 'Auto-drying' })).toBeNull();
+    expect(within(dialog).getByRole('combobox', { name: 'Empty mode' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('combobox', { name: 'Duration' })).toBeInTheDocument();
+  });
+
   it('draws a zone and offers only Vacuum and Vac & Mop by default before using the native action', async () => {
     const hass = createHass();
     const calls: Array<{ domain: string; service: string; data?: Record<string, unknown> }> = [];

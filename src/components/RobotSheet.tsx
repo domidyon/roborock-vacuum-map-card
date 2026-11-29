@@ -1,5 +1,5 @@
 import { Activity, BarChart3, BatteryCharging, ChevronLeft, MoonStar, Volume2 } from 'lucide-react';
-import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { t, type TranslationKey } from '../i18n';
 import { formatRelativeTime, stateText } from './card/format';
 import { useDialog } from './useDialog';
@@ -46,22 +46,26 @@ function useCommit(ref: RefObject<HTMLInputElement | null>, onCommit: (value: st
   }, [ref]);
 }
 
-function Toggle({ label, checked, disabled, onChange }: { label: string; checked: boolean; disabled: boolean; onChange: (checked: boolean) => void }) {
+/** A group heading; a group that can be turned on and off carries its switch on the right. */
+function GroupHeading({ icon, title, toggle, disabled, onToggle }: { icon: ReactNode; title: string; toggle?: boolean; disabled: boolean; onToggle?: (checked: boolean) => void }) {
   return (
-    <div className="dock-setting-row">
-      <span>{label}</span>
-      <button
-        type="button"
-        role="switch"
-        aria-label={label}
-        aria-checked={checked}
-        className={`dock-toggle ${checked ? 'active' : ''}`}
-        disabled={disabled}
-        onClick={() => onChange(!checked)}
-      >
-        <span />
-      </button>
-    </div>
+    <h3>
+      {icon}
+      <span>{title}</span>
+      {toggle !== undefined && onToggle && (
+        <button
+          type="button"
+          role="switch"
+          aria-label={title}
+          aria-checked={toggle}
+          className={`dock-toggle group-switch ${toggle ? 'active' : ''}`}
+          disabled={disabled}
+          onClick={() => onToggle(!toggle)}
+        >
+          <span />
+        </button>
+      )}
+    </h3>
   );
 }
 
@@ -206,8 +210,17 @@ export function RobotSheet({ hass, config, language, pending, onClose, onSwitch,
         </header>
 
         <div className="sheet-body dock-sheet-body">
-          {entities.robot_volume && (
+          {health.length > 0 && (
             <section className="dock-settings-group">
+              <h3><Activity />{t(language, 'robotHealth')}</h3>
+              <div className="stat-grid">
+                {health.map((row) => <StatRow key={row.label} label={row.label} value={row.value} problem={row.problem} />)}
+              </div>
+            </section>
+          )}
+
+          {entities.robot_volume && (
+            <section className="dock-settings-group volume-group">
               <h3><Volume2 />{t(language, 'robotVolume')}</h3>
               <VolumeRow hass={hass} entityId={entities.robot_volume} label={t(language, 'robotVolume')} disabled={disabled} onChange={onVolume} />
             </section>
@@ -215,8 +228,7 @@ export function RobotSheet({ hass, config, language, pending, onClose, onSwitch,
 
           {hasQuiet && (
             <section className="dock-settings-group">
-              <h3><MoonStar />{t(language, 'doNotDisturb')}</h3>
-              {entities.do_not_disturb && <Toggle label={t(language, 'doNotDisturb')} checked={switchOn('do_not_disturb')} disabled={disabled} onChange={(on) => onSwitch('do_not_disturb', on)} />}
+              <GroupHeading icon={<MoonStar />} title={t(language, 'doNotDisturb')} toggle={entities.do_not_disturb ? switchOn('do_not_disturb') : undefined} disabled={disabled} onToggle={(on) => onSwitch('do_not_disturb', on)} />
               {(entities.do_not_disturb_start || entities.do_not_disturb_end) && (
                 <div className="time-pair">
                   {entities.do_not_disturb_start && <TimeRow label={t(language, 'timeFrom')} value={timeValue(hass, entities.do_not_disturb_start)} disabled={disabled} onChange={(value) => onTime('do_not_disturb_start', value)} />}
@@ -228,8 +240,7 @@ export function RobotSheet({ hass, config, language, pending, onClose, onSwitch,
 
           {hasOffPeak && (
             <section className="dock-settings-group">
-              <h3><BatteryCharging />{t(language, 'offPeakCharging')}</h3>
-              {entities.off_peak_charging && <Toggle label={t(language, 'offPeakCharging')} checked={switchOn('off_peak_charging')} disabled={disabled} onChange={(on) => onSwitch('off_peak_charging', on)} />}
+              <GroupHeading icon={<BatteryCharging />} title={t(language, 'offPeakCharging')} toggle={entities.off_peak_charging ? switchOn('off_peak_charging') : undefined} disabled={disabled} onToggle={(on) => onSwitch('off_peak_charging', on)} />
               {(entities.off_peak_start || entities.off_peak_end) && (
                 <div className="time-pair">
                   {entities.off_peak_start && <TimeRow label={t(language, 'timeFrom')} value={timeValue(hass, entities.off_peak_start)} disabled={disabled} onChange={(value) => onTime('off_peak_start', value)} />}
@@ -242,18 +253,12 @@ export function RobotSheet({ hass, config, language, pending, onClose, onSwitch,
           {stats.some((item) => item.value) && (
             <section className="dock-settings-group">
               <h3><BarChart3 />{t(language, 'statistics')}</h3>
-              {stats.map((item) => <StatRow key={item.label} label={item.label} value={item.value} />)}
+              <div className="stat-grid">
+                {stats.map((item) => <StatRow key={item.label} label={item.label} value={item.value} />)}
+              </div>
             </section>
           )}
 
-          {health.length > 0 && (
-            <section className="dock-settings-group">
-              <h3><Activity />{t(language, 'robotHealth')}</h3>
-              {health.map((row) => <StatRow key={row.label} label={row.label} value={row.value} problem={row.problem} />)}
-            </section>
-          )}
-
-          {pending && <p className="dock-pending" role="status">{pending}</p>}
         </div>
       </section>
     </div>
