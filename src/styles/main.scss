@@ -2,7 +2,7 @@
   display: block;
   --rvm-accent: var(--primary-color, #5965f2);
   --rvm-on-accent: var(--text-primary-color, #fff);
-  --rvm-surface: var(--card-background-color, #fff);
+  --rvm-surface: var(--ha-card-background, var(--card-background-color, #fff));
   --rvm-surface-2: var(--secondary-background-color, #f2f3f7);
   --rvm-text: var(--primary-text-color, #202124);
   --rvm-muted: var(--secondary-text-color, #6b7280);
