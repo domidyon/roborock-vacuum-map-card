@@ -41,6 +41,9 @@ describe('device discovery (live Qrevo Curv 2 Flow fixture)', () => {
       mop_intensity: 'select.qrevo_curv_2_flow_mop_intensity',
       dock_mop_drying: 'switch.woonkamer_qrevo_curv_2_flow_dock_mop_drying',
       dock_mop_drying_remaining_time: 'sensor.qrevo_curv_2_flow_dock_mop_drying_remaining_time',
+      // The dock's native auto-empty / auto-drying enable switches.
+      dock_auto_empty: 'switch.woonkamer_qrevo_curv_2_flow_dock_dust_emptying',
+      dock_auto_dry: 'switch.woonkamer_qrevo_curv_2_flow_dock_mop_drying',
       dock_child_lock: 'switch.qrevo_curv_2_flow_dock_child_lock',
       water_shortage: 'binary_sensor.qrevo_curv_2_flow_water_shortage',
       mop_attached: 'binary_sensor.qrevo_curv_2_flow_mop_attached',
