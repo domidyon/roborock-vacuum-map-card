@@ -1,8 +1,9 @@
 import { ChevronLeft, Droplets, RotateCcw, Trash2, Waves, Wind, Wrench } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { DOCK_SETTING_DEFAULTS, DOCK_SETTING_ENTITIES, DOCK_SETTING_OPTIONS } from '../dock-settings';
 import { dockOptionText, t, type TranslationKey } from '../i18n';
 import type { ConsumableStatus } from '../maintenance';
+import { clockText, elapsedSecondsNow, remainingSecondsNow } from './card/format';
 import { levelText, remainingText } from './notices';
 import { useDialog } from './useDialog';
 import type {
@@ -20,7 +21,6 @@ interface DockSheetProps {
   washing: boolean;
   emptying: boolean;
   drying: boolean;
-  dryingRemaining?: string;
   pending?: string;
   onClose: () => void;
   onAction: (action: DockAction, active: boolean) => void;
@@ -112,11 +112,9 @@ function SettingToggle({
   );
 }
 
-/** A group heading that carries the group's on/off switch on the right. */
 /**
- * A heading that carries the group's list and, when Home Assistant has an entity for it, the
- * group's on/off switch. Without that entity the card cannot know whether the setting is on, so
- * it shows no switch at all, only the list.
+ * A heading that carries the group's list and its on/off switch. `checked` is the switch's
+ * state; it is only left undefined when the group has no on/off control at all.
  */
 function SwitchHeading({ icon, title, label, checked, disabled, onChange, children }: { icon: ReactNode; title: string; label: string; checked?: boolean; disabled: boolean; onChange: (checked: boolean) => void; children?: ReactNode }) {
   return (
@@ -148,7 +146,6 @@ export function DockSheet({
   washing,
   emptying,
   drying,
-  dryingRemaining,
   pending,
   onClose,
   onAction,
@@ -164,18 +161,48 @@ export function DockSheet({
   const mopWashFrequency = String(currentSetting(hass, config, 'mop_wash_frequency'));
   const washMode = String(currentSetting(hass, config, 'wash_mode'));
   const washTemperature = String(currentSetting(hass, config, 'wash_temperature'));
-  // Auto-empty and auto-drying have an on/off switch only with an entity that reports them.
-  const hasAutoEmpty = Boolean(config.entities?.dock_auto_empty);
-  const hasAutoDry = Boolean(config.entities?.dock_auto_dry);
-  const autoEmpty = Boolean(currentSetting(hass, config, 'auto_empty'));
+  // Auto-empty and auto-drying always toggle (the dock command works through send_command). When
+  // an entity reports the state, the switch follows it; otherwise it shows the last value set here.
+  const autoEmptyEntity = config.entities?.dock_auto_empty;
+  const autoDryEntity = config.entities?.dock_auto_dry;
+  const [autoOverride, setAutoOverride] = useState<{ auto_empty?: boolean; auto_dry?: boolean }>({});
+  const autoEmpty = autoEmptyEntity
+    ? Boolean(currentSetting(hass, config, 'auto_empty'))
+    : autoOverride.auto_empty ?? Boolean(DOCK_SETTING_DEFAULTS.auto_empty);
+  const autoDry = autoDryEntity
+    ? Boolean(currentSetting(hass, config, 'auto_dry'))
+    : autoOverride.auto_dry ?? Boolean(DOCK_SETTING_DEFAULTS.auto_dry);
+  const toggleAuto = (setting: 'auto_empty' | 'auto_dry', value: boolean) => {
+    if (!(setting === 'auto_empty' ? autoEmptyEntity : autoDryEntity)) {
+      setAutoOverride((prev) => ({ ...prev, [setting]: value }));
+    }
+    onSetting(setting, value);
+  };
   const emptyMode = String(currentSetting(hass, config, 'empty_mode'));
-  const autoDry = Boolean(currentSetting(hass, config, 'auto_dry'));
   const dryDuration = String(currentSetting(hass, config, 'dry_duration'));
+
+  // While a dock action runs its tile shows a live timer: drying counts down from the dock's
+  // remaining-time sensor; emptying and washing report no end time, so they count up.
+  const anyRunning = emptying || washing || drying;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!anyRunning) return undefined;
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [anyRunning]);
+  const entities = config.entities ?? {};
+  const emptyingEntity = entities.status && hass.states[entities.status]?.state === 'emptying_the_bin' ? entities.status : config.entity;
+  const timer = (seconds: number | undefined) => (seconds === undefined ? undefined : clockText(seconds));
+  const running: Partial<Record<DockAction, string | undefined>> = {
+    empty: emptying ? timer(elapsedSecondsNow(hass, emptyingEntity, now)) : undefined,
+    wash: washing ? timer(elapsedSecondsNow(hass, entities.status, now)) : undefined,
+    dry: drying ? timer(remainingSecondsNow(hass, entities.dock_mop_drying_remaining_time, now) ?? elapsedSecondsNow(hass, entities.dock_mop_drying, now)) : undefined,
+  };
 
   const actions: Array<{ action: DockAction; label: string; active: boolean; icon: ReactNode; detail?: string }> = [
     { action: 'empty', label: t(language, 'empty'), active: emptying, icon: <Trash2 />, detail: optionLabel(language, emptyMode) },
     { action: 'wash', label: t(language, 'wash'), active: washing, icon: <Waves />, detail: `${optionLabel(language, washMode)} · ${optionLabel(language, washTemperature)}` },
-    { action: 'dry', label: t(language, 'dry'), active: drying, icon: <Wind />, detail: drying ? dryingRemaining : optionLabel(language, dryDuration) },
+    { action: 'dry', label: t(language, 'dry'), active: drying, icon: <Wind />, detail: optionLabel(language, dryDuration) },
   ];
 
   return (
@@ -203,7 +230,9 @@ export function DockSheet({
               >
                 <span className="dock-action-icon">{item.icon}</span>
                 <strong>{item.active ? t(language, 'stop') : item.label}</strong>
-                <small>{item.active ? t(language, 'active') : item.detail}</small>
+                {item.active
+                  ? <small className={running[item.action] ? 'dock-timer' : undefined}>{running[item.action] ?? t(language, 'active')}</small>
+                  : <small>{item.detail}</small>}
               </button>
             ))}
           </div>
@@ -221,10 +250,10 @@ export function DockSheet({
           </section>
 
           <section className="dock-settings-group">
-            <SwitchHeading icon={<Trash2 />} title={t(language, hasAutoEmpty ? 'autoEmpty' : 'emptyMode')} label={t(language, 'autoEmpty')} checked={hasAutoEmpty ? autoEmpty : undefined} disabled={disabled} onChange={(value) => onSetting('auto_empty', value)}>
+            <SwitchHeading icon={<Trash2 />} title={t(language, 'autoEmpty')} label={t(language, 'autoEmpty')} checked={autoEmpty} disabled={disabled} onChange={(value) => toggleAuto('auto_empty', value)}>
               <InlineSelect label={t(language, 'emptyMode')} setting="empty_mode" value={emptyMode} language={language} disabled={disabled} onChange={(value) => onSetting('empty_mode', value)} />
             </SwitchHeading>
-            <SwitchHeading icon={<Wind />} title={t(language, hasAutoDry ? 'autoDry' : 'drying')} label={t(language, 'autoDry')} checked={hasAutoDry ? autoDry : undefined} disabled={disabled} onChange={(value) => onSetting('auto_dry', value)}>
+            <SwitchHeading icon={<Wind />} title={t(language, 'autoDry')} label={t(language, 'autoDry')} checked={autoDry} disabled={disabled} onChange={(value) => toggleAuto('auto_dry', value)}>
               <InlineSelect label={t(language, 'dryDuration')} setting="dry_duration" value={dryDuration} language={language} disabled={disabled} onChange={(value) => onSetting('dry_duration', value)} />
             </SwitchHeading>
           </section>
