@@ -1,8 +1,9 @@
 import { Activity, BarChart3, BatteryCharging, ChevronLeft, MoonStar, Volume2 } from 'lucide-react';
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
-import { t, type TranslationKey } from '../i18n';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { t } from '../i18n';
 import { formatRelativeTime, stateText } from './card/format';
 import { useDialog } from './useDialog';
+import { healthRows } from '../robot-health';
 import type { RobotSwitchKey, RobotTimeKey } from '../robot-settings';
 import type { HomeAssistant, Language, RoborockVacuumMapCardConfig } from '../types';
 
@@ -14,7 +15,7 @@ interface RobotSheetProps {
   onClose: () => void;
   onSwitch: (key: RobotSwitchKey, enabled: boolean) => void;
   onTime: (key: RobotTimeKey, value: string) => void;
-  onVolume: (value: number) => void;
+  onVolume: (value: number) => void | Promise<boolean>;
 }
 
 function liveState(hass: HomeAssistant, entityId?: string): string | undefined {
@@ -31,19 +32,27 @@ function timeValue(hass: HomeAssistant, entityId?: string): string | undefined {
 /**
  * The native `change` event: it fires once a time or slider value is committed. Preact's
  * compat `onChange` listens to `input`, which would send every keystroke or drag step.
+ *
+ * Returns a callback ref so the listener is bound to the live element: a keyed `<input>`
+ * is replaced whenever Home Assistant reports a new value, and a plain `useEffect([ref])`
+ * would leave the listener on the detached old element (every edit after the first, and
+ * an input that starts `unknown` then loads, would then save nothing). The callback ref
+ * re-runs on every mount, so it always moves the listener to the current element.
  */
-function useCommit(ref: RefObject<HTMLInputElement | null>, onCommit: (value: string) => void) {
+function useCommit(onCommit: (value: string) => void) {
   const latest = useRef(onCommit);
   useEffect(() => {
     latest.current = onCommit;
   });
-  useEffect(() => {
-    const input = ref.current;
-    if (!input) return undefined;
+  const detach = useRef<(() => void) | null>(null);
+  return useCallback((input: HTMLInputElement | null) => {
+    detach.current?.();
+    detach.current = null;
+    if (!input) return;
     const listener = () => latest.current(input.value);
     input.addEventListener('change', listener);
-    return () => input.removeEventListener('change', listener);
-  }, [ref]);
+    detach.current = () => input.removeEventListener('change', listener);
+  }, []);
 }
 
 /** A group heading; a group that can be turned on and off carries its switch on the right. */
@@ -70,15 +79,14 @@ function GroupHeading({ icon, title, toggle, disabled, onToggle }: { icon: React
 }
 
 function TimeRow({ label, value, disabled, onChange }: { label: string; value?: string; disabled: boolean; onChange: (value: string) => void }) {
-  const ref = useRef<HTMLInputElement>(null);
-  useCommit(ref, (next) => {
+  const commit = useCommit((next) => {
     if (/^\d{2}:\d{2}$/.test(next) && next !== value) onChange(next);
   });
   return (
     <label className="time-field">
       <span>{label}</span>
       <input
-        ref={ref}
+        ref={commit}
         type="time"
         aria-label={label}
         defaultValue={value ?? ''}
@@ -89,7 +97,7 @@ function TimeRow({ label, value, disabled, onChange }: { label: string; value?: 
   );
 }
 
-function VolumeRow({ hass, entityId, label, disabled, onChange }: { hass: HomeAssistant; entityId: string; label: string; disabled: boolean; onChange: (value: number) => void }) {
+function VolumeRow({ hass, entityId, label, disabled, onChange }: { hass: HomeAssistant; entityId: string; label: string; disabled: boolean; onChange: (value: number) => void | Promise<boolean> }) {
   const entity = hass.states[entityId];
   const current = Number(liveState(hass, entityId));
   const min = Number(entity?.attributes.min ?? 0);
@@ -99,10 +107,14 @@ function VolumeRow({ hass, entityId, label, disabled, onChange }: { hass: HomeAs
   const [draft, setDraft] = useState<{ value: number; base: number }>();
   const shown = draft && draft.base === current ? draft.value : Number.isFinite(current) ? current : min;
   const unit = String(entity?.attributes.unit_of_measurement ?? '');
-  const ref = useRef<HTMLInputElement>(null);
-  useCommit(ref, (next) => {
+  const commit = useCommit((next) => {
     const number = Number(next);
-    if (Number.isFinite(number) && number !== current) onChange(number);
+    if (!Number.isFinite(number) || number === current) return;
+    // Keep the dragged value only until the save settles; if it is skipped or fails, drop it so
+    // the slider snaps back to the robot's real volume instead of showing a value it rejected.
+    void Promise.resolve(onChange(number)).then((ok) => {
+      if (ok === false) setDraft(undefined);
+    });
   });
   const fill = max > min ? ((shown - min) / (max - min)) * 100 : 0;
   // The section heading already names the setting, so the slider takes the whole row.
@@ -110,7 +122,7 @@ function VolumeRow({ hass, entityId, label, disabled, onChange }: { hass: HomeAs
     <div className="robot-volume-row">
       <label className="robot-volume">
         <input
-          ref={ref}
+          ref={commit}
           type="range"
           style={{ '--fill': `${fill}%` } as CSSProperties}
           aria-label={label}
@@ -137,38 +149,6 @@ function StatRow({ label, value, problem }: { label: string; value?: string; pro
   );
 }
 
-type HealthRow = { label: string; value?: string; problem?: boolean };
-
-/** Binary sensors and error sensors shown as a live status list, worst first. */
-function healthRows(hass: HomeAssistant, entities: NonNullable<RoborockVacuumMapCardConfig['entities']>, language: Language | undefined): HealthRow[] {
-  const ok = t(language, 'healthOk');
-  const binary = (entityId: string | undefined, label: TranslationKey, problemWhen: 'on' | 'off', problemText: TranslationKey, okText = ok): HealthRow => {
-    const state = liveState(hass, entityId);
-    if (state !== 'on' && state !== 'off') return { label: t(language, label) };
-    const problem = state === problemWhen;
-    return { label: t(language, label), value: problem ? t(language, problemText) : okText, problem };
-  };
-  const errorRow = (entityId: string | undefined, label: TranslationKey): HealthRow => {
-    const state = liveState(hass, entityId);
-    if (!state) return { label: t(language, label) };
-    const fine = ['none', 'ok', 'no_error', '0'].includes(state.toLowerCase());
-    return { label: t(language, label), value: fine ? ok : state.replaceAll('_', ' '), problem: !fine };
-  };
-  const attached = t(language, 'healthAttached');
-  const rows = [
-    errorRow(entities.error, 'healthRobotError'),
-    errorRow(entities.dock_error, 'healthDockError'),
-    binary(entities.mop_attached, 'healthMop', 'off', 'healthDetached', attached),
-    binary(entities.water_box_attached, 'healthWaterTank', 'off', 'healthDetached', attached),
-    binary(entities.water_shortage, 'healthWaterLevel', 'on', 'healthLow'),
-    binary(entities.dock_clean_water_empty, 'healthCleanTank', 'on', 'healthEmpty'),
-    binary(entities.dock_dirty_water_full, 'healthDirtyTank', 'on', 'healthFull'),
-    binary(entities.dock_clean_fluid_empty, 'healthCleaningFluid', 'on', 'healthEmpty'),
-  ].filter((row) => row.value);
-  return [...rows.filter((row) => row.problem), ...rows.filter((row) => !row.problem)];
-}
-
-/** Robot-level settings (volume, do not disturb, off-peak charging) and cleaning totals. */
 export function RobotSheet({ hass, config, language, pending, onClose, onSwitch, onTime, onVolume }: RobotSheetProps) {
   const dialogRef = useDialog<HTMLElement>(onClose);
   const disabled = Boolean(pending);
