@@ -14,15 +14,19 @@ export function useRobotControls(
   // A ref, so a handler captured before the last change finished is not blocked by stale state.
   const busy = useRef(false);
 
-  const run = async (operation: string, call: () => Promise<unknown>) => {
-    if (busy.current) return;
+  // Resolves true when the change was applied, false if it was skipped or failed, so a caller
+  // (e.g. the volume slider) can drop an optimistic value the robot never accepted.
+  const run = async (operation: string, call: () => Promise<unknown>): Promise<boolean> => {
+    if (busy.current) return false;
     busy.current = true;
     setRobotPending(t(language, 'settingSaved'));
     try {
       // A setting applies at once: no "saved" message, only an error if it fails.
       await call();
+      return true;
     } catch (error) {
       setToast(`${operation}: ${error instanceof Error ? error.message : String(error)}`);
+      return false;
     } finally {
       busy.current = false;
       setRobotPending(undefined);
