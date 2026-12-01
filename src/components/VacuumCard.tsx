@@ -31,6 +31,7 @@ import { useDockControls } from './card/useDockControls';
 import { useRobotControls } from './card/useRobotControls';
 import { DockSheet } from './DockSheet';
 import { RobotSheet } from './RobotSheet';
+import { healthProblemCount } from '../robot-health';
 import { ScheduleSheet } from './ScheduleSheet';
 import { hasScheduler, scheduleActions } from '../schedules';
 import { hasRobotPanel } from '../robot-settings';
@@ -62,6 +63,7 @@ export function VacuumCard({ hass, config, connected = true }: VacuumCardProps) 
   const capabilities = useMemo(() => detectCapabilities(hass, config), [hass, config]);
   const maintenance = useMemo(() => maintenanceStatus(hass, config), [hass, config]);
   const overdue = overdueCount(maintenance);
+  const robotAlerts = healthProblemCount(hass, config);
   const presets = useMemo(() => getAvailablePresets(config, capabilities, floor), [config, capabilities, floor]);
   const defaultPreset = presets.find(({ preset, available }) => preset.id === config.default_preset && available)?.preset
     ?? presets.find(({ available }) => available)?.preset;
@@ -340,6 +342,7 @@ export function VacuumCard({ hass, config, connected = true }: VacuumCardProps) 
         vacuumState={vacuum?.state}
         capabilities={capabilities}
         overdue={overdue}
+        robotAlerts={robotAlerts}
         onEntireFloor={selectEntireFloor}
         onConfigure={() => openJobSheet(Boolean(floor.assisted_carry))}
         onTransport={transport}
@@ -374,7 +377,6 @@ export function VacuumCard({ hass, config, connected = true }: VacuumCardProps) 
           washing={washing}
           emptying={emptying}
           drying={mopDrying}
-          dryingRemaining={dryingRemaining}
           pending={dock.dockPending}
           onClose={() => !dock.dockPending && setDockOpen(false)}
           onAction={dock.runDockAction}
