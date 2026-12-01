@@ -32,6 +32,35 @@ export function formatRemainingTime(hass: HomeAssistant, entityId: string | unde
   return `${parts.join(' ')} ${t(language, 'remaining')}`;
 }
 
+/** Seconds left on a duration sensor, counted down from its last update (for a live timer). */
+export function remainingSecondsNow(hass: HomeAssistant, entityId: string | undefined, now = Date.now()): number | undefined {
+  if (!entityId) return undefined;
+  const entity = hass.states[entityId];
+  if (!entity || ['unknown', 'unavailable'].includes(entity.state)) return undefined;
+  const value = Number(entity.state);
+  const UNIT_TO_SECONDS: Record<string, number> = { s: 1, min: 60, h: 3600, d: 86400 };
+  const factor = UNIT_TO_SECONDS[String(entity.attributes.unit_of_measurement ?? '')];
+  if (!Number.isFinite(value) || value < 0 || factor === undefined) return undefined;
+  const since = Date.parse(String(entity.last_updated ?? entity.last_changed ?? ''));
+  const elapsed = Number.isFinite(since) ? Math.max(0, (now - since) / 1000) : 0;
+  return Math.max(0, Math.round(value * factor - elapsed));
+}
+
+/** Seconds since an entity last changed state (how long a dock action has been running). */
+export function elapsedSecondsNow(hass: HomeAssistant, entityId: string | undefined, now = Date.now()): number | undefined {
+  const entity = entityId ? hass.states[entityId] : undefined;
+  const since = Date.parse(String(entity?.last_changed ?? entity?.last_updated ?? ''));
+  return Number.isFinite(since) ? Math.max(0, Math.round((now - since) / 1000)) : undefined;
+}
+
+/** `H:MM:SS` (or `M:SS` under an hour) for a running timer. */
+export function clockText(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds));
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const hours = Math.floor(s / 3600);
+  return hours > 0 ? `${hours}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}` : `${Math.floor(s / 60)}:${pad(s % 60)}`;
+}
+
 export function detailedActivity(language: Language | undefined, state?: string): string | undefined {
   if (state === 'washing_the_mop') return t(language, 'washingMop');
   return undefined;
