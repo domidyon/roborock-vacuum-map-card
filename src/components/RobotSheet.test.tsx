@@ -46,12 +46,12 @@ describe('robot panel', () => {
   it('is not offered when no robot setting entity is configured', () => {
     const config = { ...configFixture, entities: { ...configFixture.entities, do_not_disturb: undefined } };
     render(<VacuumCard hass={createHass()} config={config} />);
-    expect(screen.queryByRole('button', { name: 'Robot' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Robot/ })).not.toBeInTheDocument();
   });
 
   it('shows volume, quiet hours, off-peak charging and cleaning totals', async () => {
     render(<VacuumCard hass={robotHass()} config={robotConfig()} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Robot' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Robot/ }));
     const dialog = screen.getByRole('dialog', { name: 'Robot settings' });
     expect(within(dialog).getByRole('slider', { name: 'Volume' })).toHaveValue('40');
     expect(dialog).toHaveTextContent('40%');
@@ -69,7 +69,7 @@ describe('robot panel', () => {
     const hass = robotHass();
     hass.callService = vi.fn(async () => undefined);
     render(<VacuumCard hass={hass} config={robotConfig()} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Robot' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Robot/ }));
     const dialog = screen.getByRole('dialog', { name: 'Robot settings' });
 
     await userEvent.click(within(dialog).getByRole('switch', { name: 'Off-peak charging' }));
@@ -86,10 +86,31 @@ describe('robot panel', () => {
     await waitFor(() => expect(hass.callService).toHaveBeenCalledWith('number', 'set_value', { value: 70 }, { entity_id: 'number.robot_volume' }));
   });
 
+  it('keeps saving a time field after Home Assistant reports the first change', async () => {
+    const hass = robotHass();
+    hass.callService = vi.fn(async () => undefined);
+    const config = robotConfig();
+    const { rerender } = render(<VacuumCard hass={hass} config={config} />);
+    await userEvent.click(screen.getByRole('button', { name: /^Robot/ }));
+    const from = () => within(screen.getByRole('dialog', { name: 'Robot settings' })).getAllByLabelText('From')[0] as HTMLInputElement;
+
+    fireEvent.change(from(), { target: { value: '23:15' } });
+    await waitFor(() => expect(hass.callService).toHaveBeenCalledWith('time', 'set_value', { time: '23:15:00' }, { entity_id: 'time.robot_dnd_start' }));
+
+    // Home Assistant now reports the saved value, which replaces the keyed <input>. The commit
+    // listener must follow the new element, or every later edit would be dropped.
+    hass.states['time.robot_dnd_start'] = { ...hass.states['time.robot_dnd_start'], state: '23:15:00' };
+    rerender(<VacuumCard hass={{ ...hass }} config={config} />);
+    await waitFor(() => expect(from().value).toBe('23:15'));
+
+    fireEvent.change(from(), { target: { value: '07:45' } });
+    await waitFor(() => expect(hass.callService).toHaveBeenCalledWith('time', 'set_value', { time: '07:45:00' }, { entity_id: 'time.robot_dnd_start' }));
+  });
+
   it('hides the parts of the panel the robot does not have', async () => {
     const config = { ...configFixture, entities: { ...configFixture.entities, do_not_disturb: undefined, total_cleaning_count: 'sensor.robot_total_count' } };
     render(<VacuumCard hass={robotHass()} config={config} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Robot' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Robot/ }));
     const dialog = screen.getByRole('dialog', { name: 'Robot settings' });
     expect(within(dialog).queryByRole('slider')).not.toBeInTheDocument();
     expect(within(dialog).queryByRole('switch')).not.toBeInTheDocument();
@@ -119,12 +140,30 @@ describe('robot panel', () => {
       dock_clean_water_empty: 'binary_sensor.missing',
     };
     render(<VacuumCard hass={hass} config={config} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Robot' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Robot/ }));
     const dialog = screen.getByRole('dialog', { name: 'Robot settings' });
     const group = within(dialog).getByRole('heading', { name: 'System health' }).closest('section') as HTMLElement;
     const rows = [...group.querySelectorAll('.robot-stat-row')].map((row) => row.textContent);
-    expect(rows).toEqual(['Dockwater empty', 'Water tankNot attached', 'RobotOK', 'MopAttached', 'Robot waterOK', 'Dirty water tankOK']);
+    expect(rows).toEqual(['DockWater empty', 'Water tankNot attached', 'RobotOK', 'MopAttached', 'Robot waterOK', 'Dirty water tankOK']);
     expect(group.querySelectorAll('.is-problem')).toHaveLength(2);
+  });
+
+  it('shows how many system-health items need attention on the Robot button', () => {
+    const hass = robotHass();
+    hass.states['sensor.dock_error'] = { entity_id: 'sensor.dock_error', state: 'water_empty', attributes: {} } as HomeAssistant['states'][string];
+    hass.states['binary_sensor.dock_clean_empty'] = { entity_id: 'binary_sensor.dock_clean_empty', state: 'on', attributes: {} } as HomeAssistant['states'][string];
+    hass.states['binary_sensor.robot_mop'] = { entity_id: 'binary_sensor.robot_mop', state: 'on', attributes: {} } as HomeAssistant['states'][string];
+    const config = robotConfig();
+    config.entities = { ...config.entities, dock_error: 'sensor.dock_error', dock_clean_water_empty: 'binary_sensor.dock_clean_empty', mop_attached: 'binary_sensor.robot_mop' };
+    const { unmount } = render(<VacuumCard hass={hass} config={config} />);
+    const robot = screen.getByRole('button', { name: /^Robot/ });
+    expect(robot.querySelector('.robot-badge')?.textContent).toBe('2');
+    expect(robot).toHaveAccessibleName('RobotNeeds attention');
+    unmount();
+    hass.states['sensor.dock_error'].state = 'none';
+    hass.states['binary_sensor.dock_clean_empty'].state = 'off';
+    render(<VacuumCard hass={hass} config={config} />);
+    expect(screen.getByRole('button', { name: /^Robot/ }).querySelector('.robot-badge')).toBeNull();
   });
 
   describe('schedules', () => {
@@ -132,7 +171,7 @@ describe('robot panel', () => {
       const { hass, config } = scheduleSetup();
       const { unmount } = render(<VacuumCard hass={hass} config={config} />);
       expect(screen.getByRole('button', { name: 'Schedule' })).toBeInTheDocument();
-      await userEvent.click(screen.getByRole('button', { name: 'Robot' }));
+      await userEvent.click(screen.getByRole('button', { name: /^Robot/ }));
       expect(within(screen.getByRole('dialog', { name: 'Robot settings' })).queryByText('Vac & Mop')).not.toBeInTheDocument();
       unmount();
       delete hass.services?.scheduler;
