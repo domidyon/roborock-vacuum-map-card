@@ -392,10 +392,15 @@ export function ScheduleSection({ hass, config, language, onToast }: ScheduleSec
   const [items, setItems] = useState<SchedulerItem[]>();
   const [editing, setEditing] = useState<{ item?: SchedulerItem }>();
   const [busy, setBusy] = useState(false);
+  // A ref mirrors `busy` so two quick taps can't both pass the guard before a re-render.
+  const busyRef = useRef(false);
   const actions = scheduleActions(config, hass);
-  // Reload when any schedule switch changes (toggled, edited, added or removed elsewhere).
+  // Reload when any schedule switch changes (toggled, edited, added or removed elsewhere). Match
+  // by the Scheduler platform as well as the default name, so renamed switches still refresh.
+  const isScheduleSwitch = (entityId: string) =>
+    entityId.startsWith('switch.schedule_') || hass.entities?.[entityId]?.platform === 'scheduler';
   const signature = Object.values(hass.states)
-    .filter((entity) => entity.entity_id.startsWith('switch.schedule_'))
+    .filter((entity) => entity.entity_id.startsWith('switch.') && isScheduleSwitch(entity.entity_id))
     .map((entity) => `${entity.entity_id}:${entity.state}:${String(entity.attributes.next_trigger ?? '')}:${JSON.stringify(entity.attributes.actions ?? '')}`)
     .join('|');
 
@@ -415,7 +420,8 @@ export function ScheduleSection({ hass, config, language, onToast }: ScheduleSec
   const schedules = cardSchedules(items ?? [], actions).sort((a, b) => (a.timeslots[0]?.start ?? '').localeCompare(b.timeslots[0]?.start ?? ''));
 
   const mutate = async (call: () => Promise<unknown>, success: TranslationKey) => {
-    if (busy) return false;
+    if (busyRef.current) return false;
+    busyRef.current = true;
     setBusy(true);
     try {
       await call();
@@ -426,6 +432,7 @@ export function ScheduleSection({ hass, config, language, onToast }: ScheduleSec
       onToast(`scheduler: ${errorText(error)}`);
       return false;
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   };
