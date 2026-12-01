@@ -66,6 +66,8 @@ export function ActionBar(props: {
   vacuumState?: string;
   capabilities: RoborockCapabilities;
   overdue: number;
+  /** System-health items that need attention, shown as a badge on the Robot button. */
+  robotAlerts?: number;
   onEntireFloor: () => void;
   onConfigure: () => void;
   onTransport: (service: 'pause' | 'start' | 'stop' | 'return_to_base') => void;
@@ -117,7 +119,7 @@ export function ActionBar(props: {
         )}
         <button type="button" onClick={props.onDock}>
           <SlidersHorizontal />{t(language, 'dockStation')}
-          {props.overdue > 0 && <span className="maintenance-badge" title={t(language, 'maintenanceBadge')} aria-label={t(language, 'maintenanceBadge')}>{props.overdue}</span>}
+          {props.overdue > 0 && <span className="maintenance-badge alert-badge" title={t(language, 'maintenanceBadge')} aria-label={t(language, 'maintenanceBadge')}>{props.overdue}</span>}
         </button>
         {props.onSchedule && (
           <button type="button" onClick={props.onSchedule}>
@@ -127,6 +129,7 @@ export function ActionBar(props: {
         {props.onRobot && (
           <button type="button" onClick={props.onRobot}>
             <Bot />{t(language, 'robot')}
+            {(props.robotAlerts ?? 0) > 0 && <span className="robot-badge alert-badge" title={t(language, 'robotAlertsBadge')} aria-label={t(language, 'robotAlertsBadge')}>{props.robotAlerts}</span>}
           </button>
         )}
       </div>
