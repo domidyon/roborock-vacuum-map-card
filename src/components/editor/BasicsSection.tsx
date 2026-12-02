@@ -32,6 +32,8 @@ export function BasicsSection(props: SectionProps) {
       <label>{t('vacuum')}<EntityPicker hass={hass} domains={['vacuum']} value={config.entity} onChange={(entity) => entity && onChange({ ...config, entity })} /></label>
       <ModelNote {...props} />
       <label className="checkbox"><input type="checkbox" checked={config.enable_mop_only === true} onChange={(event) => onChange({ ...config, enable_mop_only: event.target.checked || undefined })} /> {t('mopOnly')}</label>
+      <label className="checkbox"><input type="checkbox" checked={config.map_transparent === true} onChange={(event) => onChange({ ...config, map_transparent: event.target.checked || undefined })} /> {t('mapTransparent')}</label>
+      <label className="checkbox"><input type="checkbox" checked={config.map_fit === true} onChange={(event) => onChange({ ...config, map_fit: event.target.checked || undefined })} /> {t('mapFit')}</label>
       {config.vacuum_mode_fallback && (
         <label className="checkbox">
           <input type="checkbox" checked={config.vacuum_mode_fallback === 'set_clean_motor_mode'} onChange={(event) => onChange({ ...config, vacuum_mode_fallback: event.target.checked ? 'set_clean_motor_mode' : undefined })} /> {t('vacuumModeFallback')}
