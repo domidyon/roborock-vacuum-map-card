@@ -112,6 +112,8 @@ svg { width: 20px; height: 20px; stroke-width: 2; }
   touch-action: pan-y;
 }
 .map-shell.zone-mode { touch-action: none; }
+.map-shell.transparent { background: transparent; }
+.map-image-wrap.fitted { transition: transform 200ms ease; }
 
 .map-transform { width: 100% !important; height: 100% !important; }
 .map-content { width: 100% !important; height: 100% !important; display: flex; align-items: center; justify-content: center; }
