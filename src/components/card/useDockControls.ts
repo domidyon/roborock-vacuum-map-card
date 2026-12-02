@@ -12,13 +12,19 @@ export function useDockControls(
   setToast: (message: string) => void,
 ) {
   const [dockPending, setDockPending] = useState<string>();
+  // Without a helper nothing reports auto-empty / auto-drying, so the card remembers the last
+  // value the dock accepted for as long as the card is shown (not only while the sheet is open).
+  const [autoAccepted, setAutoAccepted] = useState<{ auto_empty?: boolean; auto_dry?: boolean }>({});
 
   const changeDockSetting = async (setting: DockSettingKey, value: string | boolean) => {
     if (dockPending) return;
     setDockPending(t(language, 'settingSaved'));
     try {
+      // A setting applies at once: no "saved" message, only an error if it fails.
       await executeDockSetting(hassRef.current, config, setting, value);
-      setToast(t(language, 'settingSaved'));
+      if ((setting === 'auto_empty' || setting === 'auto_dry') && typeof value === 'boolean') {
+        setAutoAccepted((prev) => ({ ...prev, [setting]: value }));
+      }
     } catch (error) {
       const message = error instanceof DockExecutionError ? `${error.operation}: ${error.message}` : String(error);
       setToast(message);
@@ -75,7 +81,6 @@ export function useDockControls(
     setDockPending(t(language, 'settingSaved'));
     try {
       await hassRef.current.callService('switch', enabled ? 'turn_on' : 'turn_off', {}, { entity_id: entityId });
-      setToast(t(language, 'settingSaved'));
     } catch (error) {
       setToast(`child_lock: ${error instanceof Error ? error.message : String(error)}`);
     } finally {
@@ -83,5 +88,5 @@ export function useDockControls(
     }
   };
 
-  return { dockPending, changeDockSetting, resetConsumable, runDockAction, changeChildLock };
+  return { dockPending, autoAccepted, changeDockSetting, resetConsumable, runDockAction, changeChildLock };
 }

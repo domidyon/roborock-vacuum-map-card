@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { configFixture, createHass, createS7Hass, withModel } from '../test/fixtures';
@@ -38,6 +38,56 @@ describe('relative time formatting', () => {
 });
 
 describe('vacuum card flows', () => {
+  it('shows the auto-empty and auto-drying switches even without an entity, toggling through the dock command', async () => {
+    const hass = createHass();
+    const calls: Array<{ domain: string; service: string; data?: Record<string, unknown> }> = [];
+    hass.callService = vi.fn(async (domain, service, data) => {
+      calls.push({ domain, service, data: data as Record<string, unknown> });
+    });
+    const config = { ...configFixture, entities: { ...configFixture.entities, dock_auto_empty: undefined, dock_auto_dry: undefined } };
+    render(<VacuumCard hass={hass} config={config} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Dock station' }));
+    const dialog = screen.getByRole('dialog', { name: 'Dock station' });
+    // The command works through send_command, so the switch is always offered.
+    const autoEmpty = within(dialog).getByRole('switch', { name: 'Auto-empty' });
+    expect(autoEmpty).toBeInTheDocument();
+    expect(within(dialog).getByRole('switch', { name: 'Auto-drying' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('combobox', { name: 'Empty mode' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('combobox', { name: 'Duration' })).toBeInTheDocument();
+    await userEvent.click(autoEmpty);
+    await waitFor(() =>
+      expect(calls).toContainEqual(
+        expect.objectContaining({ domain: 'vacuum', service: 'send_command', data: expect.objectContaining({ command: 'set_dust_collection_switch_status' }) }),
+      ),
+    );
+  });
+
+  it('remembers an accepted auto-empty value after the dock sheet closes, but not a rejected one', async () => {
+    const hass = createHass();
+    let fail = false;
+    hass.callService = vi.fn(async () => {
+      if (fail) throw new Error('dock offline');
+    });
+    const config = { ...configFixture, entities: { ...configFixture.entities, dock_auto_empty: undefined, dock_auto_dry: undefined } };
+    render(<VacuumCard hass={hass} config={config} />);
+    const openDock = async () => {
+      await userEvent.click(screen.getByRole('button', { name: 'Dock station' }));
+      return screen.getByRole('dialog', { name: 'Dock station' });
+    };
+    let dialog = await openDock();
+    expect(within(dialog).getByRole('switch', { name: 'Auto-empty' })).toHaveAttribute('aria-checked', 'false');
+    await userEvent.click(within(dialog).getByRole('switch', { name: 'Auto-empty' }));
+    await waitFor(() => expect(within(dialog).getByRole('switch', { name: 'Auto-empty' })).toHaveAttribute('aria-checked', 'true'));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Back' }));
+    dialog = await openDock();
+    expect(within(dialog).getByRole('switch', { name: 'Auto-empty' })).toHaveAttribute('aria-checked', 'true');
+    // A rejected change leaves the switch on the value the dock last accepted.
+    fail = true;
+    await userEvent.click(within(dialog).getByRole('switch', { name: 'Auto-empty' }));
+    await waitFor(() => expect(within(dialog).getByRole('switch', { name: 'Auto-empty' })).not.toBeDisabled());
+    expect(within(dialog).getByRole('switch', { name: 'Auto-empty' })).toHaveAttribute('aria-checked', 'true');
+  });
+
   it('draws a zone and offers only Vacuum and Vac & Mop by default before using the native action', async () => {
     const hass = createHass();
     const calls: Array<{ domain: string; service: string; data?: Record<string, unknown> }> = [];
@@ -354,6 +404,25 @@ describe('vacuum card flows', () => {
       { domain: 'vacuum', service: 'send_command', data: { command: 'set_wash_towel_mode', params: { wash_mode: 2 } } },
       { domain: 'input_select', service: 'select_option', data: { option: 'deep' } },
     ]));
+  });
+
+  it('shows a live timer on a running dock action: drying counts down, washing counts up', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date('2026-12-01T10:00:00Z'));
+    const hass = createHass();
+    hass.states['binary_sensor.mop_drying'].state = 'on';
+    hass.states['sensor.mop_drying_remaining'] = { ...hass.states['sensor.mop_drying_remaining'], state: '2', attributes: { unit_of_measurement: 'h' }, last_updated: '2026-12-01T10:00:00Z' };
+    hass.states['sensor.robot_status'] = { entity_id: 'sensor.robot_status', state: 'washing_the_mop', attributes: {}, last_changed: '2026-12-01T09:59:15Z' } as (typeof hass.states)[string];
+    const config = structuredClone(configFixture);
+    config.entities = { ...config.entities, status: 'sensor.robot_status' };
+    render(<VacuumCard hass={hass} config={config} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Dock station' }));
+    const dialog = screen.getByRole('dialog', { name: 'Dock station' });
+    const timers = () => [...dialog.querySelectorAll('.dock-timer')].map((node) => node.textContent);
+    expect(timers()).toEqual(['0:45', '2:00:00']);
+    await act(async () => { vi.advanceTimersByTime(5000); });
+    expect(timers()).toEqual(['0:50', '1:59:55']);
+    vi.useRealTimers();
   });
 
   it('requires confirmation before every noisy dock start action', async () => {

@@ -58,8 +58,24 @@ describe('device discovery (live Qrevo Curv 2 Flow fixture)', () => {
       dock_clean_water_empty: 'binary_sensor.woonkamer_qrevo_curv_2_flow_dock_clean_water_box',
       dock_dirty_water_full: 'binary_sensor.woonkamer_qrevo_curv_2_flow_dock_dirty_water_box',
       dock_error: 'sensor.woonkamer_qrevo_curv_2_flow_dock_dock_error',
+      // Robot settings and cleaning totals for the robot panel.
+      do_not_disturb_start: 'time.qrevo_curv_2_flow_do_not_disturb_begin',
+      do_not_disturb_end: 'time.qrevo_curv_2_flow_do_not_disturb_end',
+      robot_volume: 'number.qrevo_curv_2_flow_volume',
+      total_cleaning_time: 'sensor.qrevo_curv_2_flow_total_cleaning_time',
+      total_cleaning_area: 'sensor.qrevo_curv_2_flow_total_cleaning_area',
+      total_cleaning_count: 'sensor.qrevo_curv_2_flow_total_cleaning_count',
+      last_clean_start: 'sensor.qrevo_curv_2_flow_last_clean_begin',
     });
     expect(report.model).toBe('roborock.vacuum.a245');
+  });
+
+  it('never takes the dock action switches for the auto-empty / auto-drying settings', async () => {
+    // `dust_emptying` / `mop_drying` start and stop emptying and drying (on only while running);
+    // toggling them as settings would start a dock cycle instead of changing the setting.
+    const { report } = await discover();
+    expect(report.entities.dock_auto_empty).toBeUndefined();
+    expect(report.entities.dock_auto_dry).toBeUndefined();
   });
 
   it('discovers consumables from the robot and the dock', async () => {

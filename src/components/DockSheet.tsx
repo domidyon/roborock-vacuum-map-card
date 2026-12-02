@@ -1,8 +1,9 @@
-import { Droplets, Lock, Trash2, Waves, Wind, Wrench, X } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { ChevronLeft, Droplets, RotateCcw, Trash2, Waves, Wind, Wrench } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { DOCK_SETTING_DEFAULTS, DOCK_SETTING_ENTITIES, DOCK_SETTING_OPTIONS } from '../dock-settings';
 import { dockOptionText, t, type TranslationKey } from '../i18n';
 import type { ConsumableStatus } from '../maintenance';
+import { clockText, elapsedSecondsNow, remainingSecondsNow } from './card/format';
 import { levelText, remainingText } from './notices';
 import { useDialog } from './useDialog';
 import type {
@@ -20,8 +21,9 @@ interface DockSheetProps {
   washing: boolean;
   emptying: boolean;
   drying: boolean;
-  dryingRemaining?: string;
   pending?: string;
+  /** Auto-empty / auto-drying values the dock accepted from this card, used when no helper reports them. */
+  autoAccepted?: { auto_empty?: boolean; auto_dry?: boolean };
   onClose: () => void;
   onAction: (action: DockAction, active: boolean) => void;
   onSetting: (setting: DockSettingKey, value: string | boolean) => void;
@@ -65,12 +67,21 @@ function SettingSelect({
   onChange: (value: string) => void;
 }) {
   return (
-    <label className="dock-setting-row">
+    <label className="dock-setting-row select-row">
       <span>{label}</span>
       <select aria-label={label} value={value} disabled={disabled} onChange={(event) => onChange(event.target.value)}>
         {DOCK_SETTING_OPTIONS[setting].map((option) => <option key={option} value={option}>{optionLabel(language, option)}</option>)}
       </select>
     </label>
+  );
+}
+
+/** The list on its own, for a heading line that already names the setting. */
+function InlineSelect({ label, setting, value, language, disabled, onChange }: { label: string; setting: Exclude<DockSettingKey, 'auto_empty' | 'auto_dry'>; value: string; language?: Language; disabled: boolean; onChange: (value: string) => void }) {
+  return (
+    <select className="heading-select" aria-label={label} title={label} value={value} disabled={disabled} onChange={(event) => onChange(event.target.value)}>
+      {DOCK_SETTING_OPTIONS[setting].map((option) => <option key={option} value={option}>{optionLabel(language, option)}</option>)}
+    </select>
   );
 }
 
@@ -103,6 +114,33 @@ function SettingToggle({
   );
 }
 
+/**
+ * A heading that carries the group's list and its on/off switch. `checked` is the switch's
+ * state; it is only left undefined when the group has no on/off control at all.
+ */
+function SwitchHeading({ icon, title, label, checked, disabled, onChange, children }: { icon: ReactNode; title: string; label: string; checked?: boolean; disabled: boolean; onChange: (checked: boolean) => void; children?: ReactNode }) {
+  return (
+    <h3 className={children ? 'heading-with-control' : undefined}>
+      {icon}
+      <span>{title}</span>
+      {children}
+      {checked !== undefined && (
+        <button
+          type="button"
+          role="switch"
+          aria-label={label}
+          aria-checked={checked}
+          className={`dock-toggle group-switch ${checked ? 'active' : ''}`}
+          disabled={disabled}
+          onClick={() => onChange(!checked)}
+        >
+          <span />
+        </button>
+      )}
+    </h3>
+  );
+}
+
 export function DockSheet({
   hass,
   config,
@@ -110,8 +148,8 @@ export function DockSheet({
   washing,
   emptying,
   drying,
-  dryingRemaining,
   pending,
+  autoAccepted = {},
   onClose,
   onAction,
   onSetting,
@@ -126,15 +164,42 @@ export function DockSheet({
   const mopWashFrequency = String(currentSetting(hass, config, 'mop_wash_frequency'));
   const washMode = String(currentSetting(hass, config, 'wash_mode'));
   const washTemperature = String(currentSetting(hass, config, 'wash_temperature'));
-  const autoEmpty = Boolean(currentSetting(hass, config, 'auto_empty'));
+  // Auto-empty and auto-drying always toggle (the dock command works through send_command). A
+  // helper records the last accepted value; without one the card shows the value the dock last
+  // accepted from it, or the default.
+  const autoValue = (setting: 'auto_empty' | 'auto_dry') => {
+    const remembered = autoAccepted[setting];
+    return !config.entities?.[DOCK_SETTING_ENTITIES[setting]] && remembered !== undefined
+      ? remembered
+      : Boolean(currentSetting(hass, config, setting));
+  };
+  const autoEmpty = autoValue('auto_empty');
+  const autoDry = autoValue('auto_dry');
   const emptyMode = String(currentSetting(hass, config, 'empty_mode'));
-  const autoDry = Boolean(currentSetting(hass, config, 'auto_dry'));
   const dryDuration = String(currentSetting(hass, config, 'dry_duration'));
+
+  // While a dock action runs its tile shows a live timer: drying counts down from the dock's
+  // remaining-time sensor; emptying and washing report no end time, so they count up.
+  const anyRunning = emptying || washing || drying;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!anyRunning) return undefined;
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [anyRunning]);
+  const entities = config.entities ?? {};
+  const emptyingEntity = entities.status && hass.states[entities.status]?.state === 'emptying_the_bin' ? entities.status : config.entity;
+  const timer = (seconds: number | undefined) => (seconds === undefined ? undefined : clockText(seconds));
+  const running: Partial<Record<DockAction, string | undefined>> = {
+    empty: emptying ? timer(elapsedSecondsNow(hass, emptyingEntity, now)) : undefined,
+    wash: washing ? timer(elapsedSecondsNow(hass, entities.status, now)) : undefined,
+    dry: drying ? timer(remainingSecondsNow(hass, entities.dock_mop_drying_remaining_time, now) ?? elapsedSecondsNow(hass, entities.dock_mop_drying, now)) : undefined,
+  };
 
   const actions: Array<{ action: DockAction; label: string; active: boolean; icon: ReactNode; detail?: string }> = [
     { action: 'empty', label: t(language, 'empty'), active: emptying, icon: <Trash2 />, detail: optionLabel(language, emptyMode) },
     { action: 'wash', label: t(language, 'wash'), active: washing, icon: <Waves />, detail: `${optionLabel(language, washMode)} · ${optionLabel(language, washTemperature)}` },
-    { action: 'dry', label: t(language, 'dry'), active: drying, icon: <Wind />, detail: drying ? dryingRemaining : optionLabel(language, dryDuration) },
+    { action: 'dry', label: t(language, 'dry'), active: drying, icon: <Wind />, detail: optionLabel(language, dryDuration) },
   ];
 
   return (
@@ -143,11 +208,11 @@ export function DockSheet({
       <section className="job-sheet dock-sheet" role="dialog" aria-modal="true" aria-labelledby="dock-sheet-title" ref={dialogRef} tabIndex={-1}>
         <div className="sheet-handle" />
         <header>
+          <button type="button" className="sheet-back" aria-label={t(language, 'back')} onClick={onClose}><ChevronLeft /><span>{t(language, 'back')}</span></button>
           <div>
             <h2 id="dock-sheet-title">{t(language, 'dockStation')}</h2>
             <p>{t(language, 'dockOverview')}</p>
           </div>
-          <button type="button" className="icon-button" aria-label={t(language, 'close')} onClick={onClose}><X /></button>
         </header>
 
         <div className="sheet-body dock-sheet-body">
@@ -162,7 +227,9 @@ export function DockSheet({
               >
                 <span className="dock-action-icon">{item.icon}</span>
                 <strong>{item.active ? t(language, 'stop') : item.label}</strong>
-                <small>{item.active ? t(language, 'active') : item.detail}</small>
+                {item.active
+                  ? <small className={running[item.action] ? 'dock-timer' : undefined}>{running[item.action] ?? t(language, 'active')}</small>
+                  : <small>{item.detail}</small>}
               </button>
             ))}
           </div>
@@ -172,23 +239,26 @@ export function DockSheet({
             <SettingSelect label={t(language, 'mopWashFrequency')} setting="mop_wash_frequency" value={mopWashFrequency} language={language} disabled={disabled} onChange={(value) => onSetting('mop_wash_frequency', value)} />
             <SettingSelect label={t(language, 'washingMode')} setting="wash_mode" value={washMode} language={language} disabled={disabled} onChange={(value) => onSetting('wash_mode', value)} />
             <SettingSelect label={t(language, 'washTemperature')} setting="wash_temperature" value={washTemperature} language={language} disabled={disabled} onChange={(value) => onSetting('wash_temperature', value)} />
+            {childLockEntity && <SettingToggle label={t(language, 'childLock')} checked={childLock} disabled={disabled} onChange={onChildLock} />}
+            <button type="button" className="drain-button" disabled title={t(language, 'drainWarning')}>
+              <Droplets />
+              <span><strong>{t(language, 'drainWaterTank')}</strong><small>{t(language, 'drainWarning')}</small></span>
+            </button>
           </section>
 
           <section className="dock-settings-group">
-            <h3><Trash2 />{t(language, 'dustbin')}</h3>
-            <SettingToggle label={t(language, 'autoEmpty')} checked={autoEmpty} disabled={disabled} onChange={(value) => onSetting('auto_empty', value)} />
-            <SettingSelect label={t(language, 'emptyMode')} setting="empty_mode" value={emptyMode} language={language} disabled={disabled} onChange={(value) => onSetting('empty_mode', value)} />
-          </section>
-
-          <section className="dock-settings-group">
-            <h3><Wind />{t(language, 'drying')}</h3>
-            <SettingToggle label={t(language, 'autoDry')} checked={autoDry} disabled={disabled} onChange={(value) => onSetting('auto_dry', value)} />
-            <SettingSelect label={t(language, 'dryDuration')} setting="dry_duration" value={dryDuration} language={language} disabled={disabled} onChange={(value) => onSetting('dry_duration', value)} />
+            <SwitchHeading icon={<Trash2 />} title={t(language, 'autoEmpty')} label={t(language, 'autoEmpty')} checked={autoEmpty} disabled={disabled} onChange={(value) => onSetting('auto_empty', value)}>
+              <InlineSelect label={t(language, 'emptyMode')} setting="empty_mode" value={emptyMode} language={language} disabled={disabled} onChange={(value) => onSetting('empty_mode', value)} />
+            </SwitchHeading>
+            <SwitchHeading icon={<Wind />} title={t(language, 'autoDry')} label={t(language, 'autoDry')} checked={autoDry} disabled={disabled} onChange={(value) => onSetting('auto_dry', value)}>
+              <InlineSelect label={t(language, 'dryDuration')} setting="dry_duration" value={dryDuration} language={language} disabled={disabled} onChange={(value) => onSetting('dry_duration', value)} />
+            </SwitchHeading>
           </section>
 
           {maintenance.length > 0 && (
             <section className="dock-settings-group maintenance-group">
               <h3><Wrench />{t(language, 'maintenance')}</h3>
+              <div className="maintenance-grid">
               {maintenance.map((item) => (
                 <div className={`maintenance-row level-${item.level}`} key={item.kind}>
                   <span>{t(language, `consumable_${item.kind}` as TranslationKey)}</span>
@@ -197,26 +267,17 @@ export function DockSheet({
                     <small>{levelText(language, item)}</small>
                   </span>
                   {item.can_reset && onResetConsumable && (
-                    <button type="button" className="secondary" disabled={disabled} onClick={() => onResetConsumable(item)}>
-                      {t(language, 'resetConsumable')}
+                    <button type="button" className="secondary maintenance-reset" aria-label={t(language, 'resetConsumable')} title={t(language, 'resetConsumable')} disabled={disabled} onClick={() => onResetConsumable(item)}>
+                      <RotateCcw />
                     </button>
                   )}
                 </div>
               ))}
+              </div>
               {maintenance.some((item) => !item.can_reset) && <p className="maintenance-hint">{t(language, 'enableResetHint')}</p>}
             </section>
           )}
 
-          <section className="dock-settings-group">
-            <h3><Lock />{t(language, 'safetyMaintenance')}</h3>
-            {childLockEntity && <SettingToggle label={t(language, 'childLock')} checked={childLock} disabled={disabled} onChange={onChildLock} />}
-            <button type="button" className="drain-button" disabled>
-              <Droplets />
-              <span><strong>{t(language, 'drainWaterTank')}</strong><small>{t(language, 'drainWarning')}</small></span>
-            </button>
-          </section>
-
-          {pending && <p className="dock-pending" role="status">{pending}</p>}
         </div>
       </section>
     </div>

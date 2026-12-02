@@ -6,6 +6,7 @@ const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select
  * Modal dialog behaviour for the bottom sheets: focus moves into the dialog, Tab stays
  * inside it, Escape closes it, and focus returns to the opener afterwards. The card
  * lives in a shadow root, so the active element is read from the dialog's root node.
+ * Focus moves without scrolling: the page stays where it is when a sheet opens or closes.
  */
 export function useDialog<T extends HTMLElement>(onClose: () => void) {
   const ref = useRef<T>(null);
@@ -20,7 +21,7 @@ export function useDialog<T extends HTMLElement>(onClose: () => void) {
     const root = dialog.getRootNode() as Document | ShadowRoot;
     const opener = root.activeElement as HTMLElement | null;
     const focusable = () => [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)];
-    (focusable()[0] ?? dialog).focus();
+    (focusable()[0] ?? dialog).focus({ preventScroll: true });
 
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -34,13 +35,13 @@ export function useDialog<T extends HTMLElement>(onClose: () => void) {
       const first = items[0];
       const last = items[items.length - 1];
       const active = root.activeElement;
-      if (event.shiftKey && active === first) { event.preventDefault(); last.focus(); }
-      else if (!event.shiftKey && active === last) { event.preventDefault(); first.focus(); }
+      if (event.shiftKey && active === first) { event.preventDefault(); last.focus({ preventScroll: true }); }
+      else if (!event.shiftKey && active === last) { event.preventDefault(); first.focus({ preventScroll: true }); }
     };
     dialog.addEventListener('keydown', onKey);
     return () => {
       dialog.removeEventListener('keydown', onKey);
-      opener?.focus?.();
+      opener?.focus?.({ preventScroll: true });
     };
   }, []);
 

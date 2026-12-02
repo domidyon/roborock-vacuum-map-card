@@ -65,20 +65,26 @@ test('Entire upstairs includes every current room', async ({ page }) => {
   await expect(dialog.getByRole('tab', { name: 'Vacuum only' })).toBeVisible();
 });
 
-test('mobile uses a bottom sheet and desktop uses a centered dialog', async ({ page }) => {
+test('sheets fit the card on a phone and stay a pop-up on desktop', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Kitchen' }).click();
   await page.getByRole('button', { name: 'Configure job' }).click();
-  const mobileBox = await page.getByRole('dialog').boundingBox();
-  expect(mobileBox).not.toBeNull();
-  expect(Math.abs((mobileBox!.y + mobileBox!.height) - 844)).toBeLessThan(2);
+  const mobileBox = (await page.getByRole('dialog').boundingBox())!;
+  const mobileCard = (await page.locator('ha-card').first().boundingBox())!;
+  expect(mobileBox.x).toBeGreaterThanOrEqual(0);
+  expect(mobileBox.x + mobileBox.width).toBeLessThanOrEqual(390 + 1);
+  // Inside the card and centred on it, even where the card is taller than the screen.
+  expect(mobileBox.y).toBeGreaterThanOrEqual(mobileCard.y - 1);
+  expect(mobileBox.y + mobileBox.height).toBeLessThanOrEqual(mobileCard.y + mobileCard.height + 1);
+  expect(Math.abs(mobileBox.y + mobileBox.height / 2 - (mobileCard.y + mobileCard.height / 2))).toBeLessThan(2);
 
   await page.setViewportSize({ width: 1280, height: 900 });
-  const desktopBox = await page.getByRole('dialog').boundingBox();
-  expect(desktopBox).not.toBeNull();
-  expect(desktopBox!.y).toBeGreaterThan(20);
-  expect(desktopBox!.x).toBeGreaterThan(100);
+  const card = (await page.locator('ha-card').first().boundingBox())!;
+  const desktopBox = (await page.getByRole('dialog').boundingBox())!;
+  expect(desktopBox.width).toBeLessThanOrEqual(560 + 1);
+  expect(desktopBox.width).toBeLessThan(card.width);
+  expect(Math.abs((desktopBox.x + desktopBox.width / 2) - (card.x + card.width / 2))).toBeLessThan(2);
 });
 
 test('renders against a dark Home Assistant theme', async ({ page }) => {
@@ -118,4 +124,105 @@ test('retains the draft and never starts cleaning after a settings error', async
   await expect(page.getByRole('dialog')).toBeVisible();
   const calls = await page.evaluate(() => window.__serviceCalls);
   expect(calls.some((call) => call.service === 'clean_area')).toBe(false);
+});
+
+test('sheets open in the middle of the whole card and move with the card while the page scrolls', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/?view=element');
+  const card = page.locator('roborock-vacuum-map-card');
+  await page.getByRole('button', { name: 'Kitchen' }).click();
+  await page.getByRole('button', { name: 'Configure job' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await page.waitForTimeout(300); // the 0.2 s opening animation
+  const cardBox = (await card.boundingBox())!;
+  const box = (await dialog.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(cardBox.x);
+  expect(box.x + box.width).toBeLessThanOrEqual(cardBox.x + cardBox.width + 1);
+  expect(box.y).toBeGreaterThanOrEqual(cardBox.y - 1);
+  expect(box.y + box.height).toBeLessThanOrEqual(cardBox.y + cardBox.height + 1);
+  // Centred on the whole card, wherever the page is scrolled.
+  expect(Math.abs(box.y + box.height / 2 - (cardBox.y + cardBox.height / 2))).toBeLessThan(2);
+
+  // The page keeps scrolling while a sheet is open, and the sheet stays in the same place on the
+  // card: it moves with the card, not inside it.
+  await page.waitForTimeout(300); // the 0.2 s opening animation
+  const offset = async () => (await dialog.boundingBox())!.y - (await card.boundingBox())!.y;
+  const before = await page.evaluate(() => window.scrollY);
+  const offsetBefore = await offset();
+  await page.mouse.move(100, 400);
+  await page.mouse.wheel(0, 200);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before);
+  expect(Math.abs((await offset()) - offsetBefore)).toBeLessThan(1);
+
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(dialog).toBeHidden();
+});
+
+test('opening and closing a sheet does not scroll the page', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 600 });
+  await page.goto('/?view=element');
+  await page.getByRole('button', { name: 'Kitchen' }).click();
+  // Clicked without Playwright scrolling the button into view first, as a tap would.
+  const before = await page.evaluate(() => window.scrollY);
+  await page.getByRole('button', { name: 'Configure job' }).dispatchEvent('click');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.scrollY)).toBe(before);
+  await page.getByRole('button', { name: 'Back' }).dispatchEvent('click');
+  await expect(dialog).toBeHidden();
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.scrollY)).toBe(before);
+});
+
+test('empty, wash and dry are three tiles in one row on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Dock station' }).click();
+  const tiles = page.locator('.dock-actions > button');
+  await expect(tiles).toHaveCount(3);
+  const boxes = await tiles.evaluateAll((items) => items.map((item) => item.getBoundingClientRect().top));
+  expect(new Set(boxes.map(Math.round)).size).toBe(1);
+});
+
+test('status lines in the robot sheet stay on one line on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Robot', exact: true }).click();
+  const rows = page.locator('.robot-stat-row');
+  expect(await rows.count()).toBeGreaterThan(0);
+  const shapes = await rows.evaluateAll((items) => items.map((item) => {
+    const [label, value] = [item.children[0], item.children[1]].map((child) => child.getBoundingClientRect());
+    return { sameLine: Math.abs(label.top + label.height / 2 - (value.top + value.height / 2)) < 2, height: item.getBoundingClientRect().height };
+  }));
+  for (const shape of shapes) {
+    expect(shape.sameLine).toBe(true);
+    expect(shape.height).toBeLessThan(40);
+  }
+});
+
+test('the card keeps its layers to itself, below a dashboard bar', async ({ page }) => {
+  await page.goto('/?view=element');
+  const isolation = await page.locator('roborock-vacuum-map-card').evaluate((element) => getComputedStyle(element).isolation);
+  expect(isolation).toBe('isolate');
+});
+
+
+test('a sheet opens in the same place on the card wherever the page is scrolled', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 500 });
+  await page.goto('/?view=element');
+  const card = page.locator('roborock-vacuum-map-card');
+  const offsets: number[] = [];
+  for (const scroll of [0, 400]) {
+    await page.evaluate((y) => window.scrollTo(0, y), scroll);
+    await page.getByRole('button', { name: 'Dock station' }).dispatchEvent('click');
+    const dialog = page.getByRole('dialog', { name: 'Dock station' });
+    await expect(dialog).toBeVisible();
+    await page.waitForTimeout(400);
+    offsets.push((await dialog.boundingBox())!.y - (await card.boundingBox())!.y);
+    await page.getByRole('button', { name: 'Back' }).dispatchEvent('click');
+    await expect(dialog).toBeHidden();
+  }
+  expect(Math.abs(offsets[0] - offsets[1])).toBeLessThan(1);
 });
