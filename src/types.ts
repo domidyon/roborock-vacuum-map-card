@@ -218,6 +218,10 @@ export interface RoborockVacuumMapCardConfig {
   default_preset?: string;
   vacuum_mode_fallback?: 'set_clean_motor_mode';
   enable_mop_only?: boolean;
+  /** Make the map image's own background transparent, so the map sits on the card. */
+  map_transparent?: boolean;
+  /** Zoom the map onto the house (the map image is mostly empty margin). */
+  map_fit?: boolean;
   mop_routes?: Partial<Record<MopRouteMode, string[]>>;
   consumables?: ConsumableConfig[];
   /** Overrides the model profile: whether the app offers AI SmartPlan. */
