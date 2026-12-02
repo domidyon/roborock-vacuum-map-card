@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add two map options (card editor → *Basics*, both off by default): `map_transparent: true` makes the map image's own background transparent, so the map sits on the card (and on glass themes); the background colour is read from the image's border, so it works with any map colours. `map_fit: true` zooms the map onto the house: the map image is mostly empty margin, so the part with the house is measured and the map is zoomed to fill the frame, keeping the top free for the map buttons. Rooms, labels and zones scale with it, and the zoom, pan and reset buttons work on top of it.
+
 ## 0.11.0 — 2026-12-02
 
 - Add a robot panel (*Robot* in the action bar) for the robot's own settings: volume, do not disturb on/off and hours, and off-peak charging on/off and hours, each written to its native Home Assistant entity. It also shows lifetime cleaning time, area and count and when the last clean started. Setup and *Re-detect* find the new entities by translation key; the button only appears when at least one is configured.
