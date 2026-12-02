@@ -22,6 +22,8 @@ interface DockSheetProps {
   emptying: boolean;
   drying: boolean;
   pending?: string;
+  /** Auto-empty / auto-drying values the dock accepted from this card, used when no helper reports them. */
+  autoAccepted?: { auto_empty?: boolean; auto_dry?: boolean };
   onClose: () => void;
   onAction: (action: DockAction, active: boolean) => void;
   onSetting: (setting: DockSettingKey, value: string | boolean) => void;
@@ -147,6 +149,7 @@ export function DockSheet({
   emptying,
   drying,
   pending,
+  autoAccepted = {},
   onClose,
   onAction,
   onSetting,
@@ -161,23 +164,17 @@ export function DockSheet({
   const mopWashFrequency = String(currentSetting(hass, config, 'mop_wash_frequency'));
   const washMode = String(currentSetting(hass, config, 'wash_mode'));
   const washTemperature = String(currentSetting(hass, config, 'wash_temperature'));
-  // Auto-empty and auto-drying always toggle (the dock command works through send_command). When
-  // an entity reports the state, the switch follows it; otherwise it shows the last value set here.
-  const autoEmptyEntity = config.entities?.dock_auto_empty;
-  const autoDryEntity = config.entities?.dock_auto_dry;
-  const [autoOverride, setAutoOverride] = useState<{ auto_empty?: boolean; auto_dry?: boolean }>({});
-  const autoEmpty = autoEmptyEntity
-    ? Boolean(currentSetting(hass, config, 'auto_empty'))
-    : autoOverride.auto_empty ?? Boolean(DOCK_SETTING_DEFAULTS.auto_empty);
-  const autoDry = autoDryEntity
-    ? Boolean(currentSetting(hass, config, 'auto_dry'))
-    : autoOverride.auto_dry ?? Boolean(DOCK_SETTING_DEFAULTS.auto_dry);
-  const toggleAuto = (setting: 'auto_empty' | 'auto_dry', value: boolean) => {
-    if (!(setting === 'auto_empty' ? autoEmptyEntity : autoDryEntity)) {
-      setAutoOverride((prev) => ({ ...prev, [setting]: value }));
-    }
-    onSetting(setting, value);
+  // Auto-empty and auto-drying always toggle (the dock command works through send_command). A
+  // helper records the last accepted value; without one the card shows the value the dock last
+  // accepted from it, or the default.
+  const autoValue = (setting: 'auto_empty' | 'auto_dry') => {
+    const remembered = autoAccepted[setting];
+    return !config.entities?.[DOCK_SETTING_ENTITIES[setting]] && remembered !== undefined
+      ? remembered
+      : Boolean(currentSetting(hass, config, setting));
   };
+  const autoEmpty = autoValue('auto_empty');
+  const autoDry = autoValue('auto_dry');
   const emptyMode = String(currentSetting(hass, config, 'empty_mode'));
   const dryDuration = String(currentSetting(hass, config, 'dry_duration'));
 
@@ -250,10 +247,10 @@ export function DockSheet({
           </section>
 
           <section className="dock-settings-group">
-            <SwitchHeading icon={<Trash2 />} title={t(language, 'autoEmpty')} label={t(language, 'autoEmpty')} checked={autoEmpty} disabled={disabled} onChange={(value) => toggleAuto('auto_empty', value)}>
+            <SwitchHeading icon={<Trash2 />} title={t(language, 'autoEmpty')} label={t(language, 'autoEmpty')} checked={autoEmpty} disabled={disabled} onChange={(value) => onSetting('auto_empty', value)}>
               <InlineSelect label={t(language, 'emptyMode')} setting="empty_mode" value={emptyMode} language={language} disabled={disabled} onChange={(value) => onSetting('empty_mode', value)} />
             </SwitchHeading>
-            <SwitchHeading icon={<Wind />} title={t(language, 'autoDry')} label={t(language, 'autoDry')} checked={autoDry} disabled={disabled} onChange={(value) => toggleAuto('auto_dry', value)}>
+            <SwitchHeading icon={<Wind />} title={t(language, 'autoDry')} label={t(language, 'autoDry')} checked={autoDry} disabled={disabled} onChange={(value) => onSetting('auto_dry', value)}>
               <InlineSelect label={t(language, 'dryDuration')} setting="dry_duration" value={dryDuration} language={language} disabled={disabled} onChange={(value) => onSetting('dry_duration', value)} />
             </SwitchHeading>
           </section>

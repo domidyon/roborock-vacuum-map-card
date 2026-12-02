@@ -21,12 +21,3 @@ export function nativeEmptyModeWorks(hass: HomeAssistant): boolean {
 export function isNativeRoborockSelect(hass: HomeAssistant, entityId: string | undefined): entityId is string {
   return Boolean(entityId?.startsWith('select.') && hass.entities?.[entityId]?.platform === 'roborock');
 }
-
-/**
- * A switch that belongs to the Roborock integration (e.g. the dock's `dust_emptying` and
- * `mop_drying` switches), as opposed to a user `input_boolean`/`switch` helper. Toggling it
- * sends the dock command itself and reports the real on/off state back.
- */
-export function isNativeRoborockSwitch(hass: HomeAssistant, entityId: string | undefined): entityId is string {
-  return Boolean(entityId?.startsWith('switch.') && hass.entities?.[entityId]?.platform === 'roborock');
-}

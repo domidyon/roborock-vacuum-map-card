@@ -5,7 +5,7 @@ import type {
   RoborockVacuumMapCardConfig,
 } from './types';
 import { DOCK_SETTING_ENTITIES } from './dock-settings';
-import { isNativeRoborockSelect, isNativeRoborockSwitch, nativeEmptyModeWorks } from './native-dock';
+import { isNativeRoborockSelect, nativeEmptyModeWorks } from './native-dock';
 
 const WASH_MODE_CODES: Record<string, number> = {
   light: 0,
@@ -113,16 +113,9 @@ export async function executeDockSetting(
           values: numberCode(WASH_TEMPERATURE_CODES, String(value), setting),
         });
         break;
-      case 'auto_empty': {
-        const entityId = config.entities?.dock_auto_empty;
-        if (isNativeRoborockSwitch(hass, entityId)) {
-          // The native switch sends the command and reads the dock's setting back.
-          await hass.callService('switch', value ? 'turn_on' : 'turn_off', {}, { entity_id: entityId });
-          return;
-        }
+      case 'auto_empty':
         await sendDockCommand(hass, config, 'set_dust_collection_switch_status', { status: value ? 1 : 0 });
         break;
-      }
       case 'empty_mode': {
         const entityId = config.entities?.dock_empty_mode;
         if (isNativeRoborockSelect(hass, entityId)) {
@@ -142,16 +135,9 @@ export async function executeDockSetting(
         });
         break;
       }
-      case 'auto_dry': {
-        const entityId = config.entities?.dock_auto_dry;
-        if (isNativeRoborockSwitch(hass, entityId)) {
-          // The native switch sends the command and reads the dock's setting back.
-          await hass.callService('switch', value ? 'turn_on' : 'turn_off', {}, { entity_id: entityId });
-          return;
-        }
+      case 'auto_dry':
         await sendDockCommand(hass, config, 'app_set_dryer_setting', { status: value ? 1 : 0 });
         break;
-      }
       case 'dry_duration':
         await sendDockCommand(hass, config, 'app_set_dryer_setting', {
           on: { dry_time: numberCode(DRY_DURATION_SECONDS, String(value), setting) },

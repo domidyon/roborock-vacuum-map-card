@@ -62,7 +62,7 @@ describe('setup assistant', () => {
     expect(screen.getAllByDisplayValue('Keuken')).toHaveLength(1);
     await next();
 
-    expect(screen.getByText(/5 helpers are missing/)).toBeInTheDocument();
+    expect(screen.getByText(/7 helpers are missing/)).toBeInTheDocument();
     await next();
     await next();
 
@@ -86,9 +86,9 @@ describe('setup assistant', () => {
     await next();
     await next();
     await next();
-    await userEvent.click(screen.getByRole('button', { name: 'Create 5 missing helpers' }));
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Created 5 helpers.'));
-    expect(calls.filter((type) => type.endsWith('/create'))).toHaveLength(5);
+    await userEvent.click(screen.getByRole('button', { name: 'Create 7 missing helpers' }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Created 7 helpers.'));
+    expect(calls.filter((type) => type.endsWith('/create'))).toHaveLength(7);
     await next();
     await next();
     await userEvent.click(screen.getByRole('button', { name: 'Save card' }));
@@ -213,8 +213,8 @@ describe('re-detect panel', () => {
     const change = await screen.findByLabelText('Room Badkamer: area badkamer → bathroom');
     expect(change).toBeChecked();
     await userEvent.click(screen.getByLabelText('Add room Room to floor upstairs (no area yet)'));
-    // Robot settings, totals, the dock sensors and the two native dock switches join the room change.
-    await userEvent.click(screen.getByRole('button', { name: 'Apply 16 changes' }));
+    // Robot settings, totals and the dock sensors join the room change.
+    await userEvent.click(screen.getByRole('button', { name: 'Apply 14 changes' }));
     const applied = onChange.mock.calls.at(-1)?.[0] as RoborockVacuumMapCardConfig;
     expect(applied.entities?.robot_volume).toBe('number.qrevo_curv_2_flow_volume');
     expect(applied.floors.find((floor) => floor.id === 'bathroom')?.rooms[0].area_id).toBe('bathroom');

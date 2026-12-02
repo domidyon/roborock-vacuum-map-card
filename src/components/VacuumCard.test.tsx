@@ -62,6 +62,32 @@ describe('vacuum card flows', () => {
     );
   });
 
+  it('remembers an accepted auto-empty value after the dock sheet closes, but not a rejected one', async () => {
+    const hass = createHass();
+    let fail = false;
+    hass.callService = vi.fn(async () => {
+      if (fail) throw new Error('dock offline');
+    });
+    const config = { ...configFixture, entities: { ...configFixture.entities, dock_auto_empty: undefined, dock_auto_dry: undefined } };
+    render(<VacuumCard hass={hass} config={config} />);
+    const openDock = async () => {
+      await userEvent.click(screen.getByRole('button', { name: 'Dock station' }));
+      return screen.getByRole('dialog', { name: 'Dock station' });
+    };
+    let dialog = await openDock();
+    expect(within(dialog).getByRole('switch', { name: 'Auto-empty' })).toHaveAttribute('aria-checked', 'false');
+    await userEvent.click(within(dialog).getByRole('switch', { name: 'Auto-empty' }));
+    await waitFor(() => expect(within(dialog).getByRole('switch', { name: 'Auto-empty' })).toHaveAttribute('aria-checked', 'true'));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Back' }));
+    dialog = await openDock();
+    expect(within(dialog).getByRole('switch', { name: 'Auto-empty' })).toHaveAttribute('aria-checked', 'true');
+    // A rejected change leaves the switch on the value the dock last accepted.
+    fail = true;
+    await userEvent.click(within(dialog).getByRole('switch', { name: 'Auto-empty' }));
+    await waitFor(() => expect(within(dialog).getByRole('switch', { name: 'Auto-empty' })).not.toBeDisabled());
+    expect(within(dialog).getByRole('switch', { name: 'Auto-empty' })).toHaveAttribute('aria-checked', 'true');
+  });
+
   it('draws a zone and offers only Vacuum and Vac & Mop by default before using the native action', async () => {
     const hass = createHass();
     const calls: Array<{ domain: string; service: string; data?: Record<string, unknown> }> = [];

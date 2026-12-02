@@ -378,6 +378,7 @@ export function VacuumCard({ hass, config, connected = true }: VacuumCardProps) 
           emptying={emptying}
           drying={mopDrying}
           pending={dock.dockPending}
+          autoAccepted={dock.autoAccepted}
           onClose={() => !dock.dockPending && setDockOpen(false)}
           onAction={dock.runDockAction}
           onSetting={dock.changeDockSetting}

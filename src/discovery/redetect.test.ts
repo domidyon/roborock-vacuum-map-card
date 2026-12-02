@@ -18,8 +18,6 @@ describe('re-detect against the live dashboard config', () => {
     const current = normalizeConfig(liveConfig);
     const changes = diffConfig(hass, current, await detect(hass));
     expect(changes.map((change) => change.id)).toEqual([
-      'entity:dock_auto_empty',
-      'entity:dock_auto_dry',
       'entity:do_not_disturb_start',
       'entity:do_not_disturb_end',
       'entity:robot_volume',

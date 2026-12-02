@@ -15,9 +15,10 @@ export interface EntityCandidate {
  *
  * Keys without a native entity (dock setting helpers, assisted-carry helpers and scripts,
  * the legacy Vac followed by Mop script) are intentionally absent: they are user-created.
- * The two exceptions are the dock's auto-empty and auto-drying switches, which the Roborock
- * integration does expose natively (`dust_emptying` / `mop_drying`); discovering them lets the
- * card show a working on/off switch with the real state, instead of only when a helper exists.
+ * The dock's native `dust_emptying` / `mop_washing` / `mop_drying` switches are not the
+ * auto-empty / auto-drying settings: they start and stop the dock action itself
+ * (`app_start_collect_dust`, `app_start_wash`, `app_set_dryer_status`) and report `on` only
+ * while it runs. `dock_auto_empty` / `dock_auto_dry` stay user-created helpers.
  */
 export const ENTITY_CANDIDATES: Partial<Record<keyof RoborockEntityConfig, EntityCandidate[]>> = {
   map_select: [{ domain: 'select', translation_key: 'selected_map' }],
@@ -30,10 +31,6 @@ export const ENTITY_CANDIDATES: Partial<Record<keyof RoborockEntityConfig, Entit
     { domain: 'binary_sensor', translation_key: 'mop_drying_status' },
   ],
   dock_mop_drying_remaining_time: [{ domain: 'sensor', translation_key: 'mop_drying_remaining_time' }],
-  // The dock's native auto-empty and auto-drying enable switches: toggling them runs the dock
-  // command and reports the real on/off state (verified on a Saros 20 Complete, platform roborock).
-  dock_auto_empty: [{ domain: 'switch', translation_key: 'dust_emptying' }],
-  dock_auto_dry: [{ domain: 'switch', translation_key: 'mop_drying' }],
   dock_child_lock: [{ domain: 'switch', translation_key: 'child_lock' }],
   water_shortage: [{ domain: 'binary_sensor', translation_key: 'water_shortage' }],
   mop_attached: [{ domain: 'binary_sensor', translation_key: 'mop_attached' }],
