@@ -41,6 +41,25 @@ if (scenario === 'drying') {
   hass.states['sensor.mop_drying_remaining'].state = '3.9';
 }
 
+if (scenario === 'map-options') {
+  // Solid-background PNG maps (a different colour and house per floor) for map_transparent and map_fit.
+  const pngMap = (background: string, house: [number, number, number, number]) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1200;
+    canvas.height = 800;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = background;
+    ctx.fillRect(0, 0, 1200, 800);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(...house);
+    return canvas.toDataURL('image/png');
+  };
+  hass.states['image.downstairs'].attributes.entity_picture = pngMap('#135794', [300, 250, 400, 300]);
+  hass.states['image.upstairs'].attributes.entity_picture = pngMap('#202020', [700, 100, 300, 250]);
+  config.map_transparent = true;
+  config.map_fit = true;
+}
+
 hass.callService = async (domain, service, data, target) => {
   window.__serviceCalls.push({ domain, service, data, target });
   if (scenario === 'service-error' && service === 'set_fan_speed') throw new Error('Fixture rejected fan setting');

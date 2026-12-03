@@ -21,6 +21,12 @@ export interface MapImageResult {
   /** Object URL of the image with a transparent background (only when asked for and it worked). */
   url?: string;
   box?: MapBox;
+  /** Fingerprint of the downloaded image, so an unchanged image is not worked on again. */
+  signature?: string;
+  /** The image could not be downloaded or read. */
+  failed?: boolean;
+  /** The image is the same as last time (`isUnchanged` said so): nothing was worked out. */
+  unchanged?: boolean;
 }
 
 const TOLERANCE = 18;
@@ -76,7 +82,7 @@ export function clearBackground(data: Uint8ClampedArray | number[], background: 
  * The CSS transform that zooms the map onto the house: centred, at most 4×, with `reserveTop` pixels kept free
  * at the top (the map's zoom and lock buttons sit there). Undefined when the house already fills the map.
  */
-export function fitTransform(box: MapBox, width: number, height: number, reserveTop = 0): { transform: string; transformOrigin: string } | undefined {
+export function fitTransform(box: MapBox, width: number, height: number, reserveTop = 0): { transform: string; transformOrigin: string; scale: number } | undefined {
   if (!width || !height) return undefined;
   const bw = box.x1 - box.x0, bh = box.y1 - box.y0;
   if (bw <= 0 || bh <= 0) return undefined;
@@ -89,32 +95,59 @@ export function fitTransform(box: MapBox, width: number, height: number, reserve
   return {
     transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${scale.toFixed(3)})`,
     transformOrigin: `${(cx * width).toFixed(1)}px ${(cy * height).toFixed(1)}px`,
+    scale,
   };
 }
 
-/** Loads the map image once, then measures the house and, when asked, clears the background. Browser only. */
-export async function processMapImage(src: string, options: { transparent: boolean }): Promise<MapImageResult> {
+/**
+ * The background colour and the house in one image. A border that is already transparent is no colour to
+ * clear, and its RGB must not hide dark parts of the house, so it gives no background.
+ */
+export function measureMap(data: ArrayLike<number>, width: number, height: number): { background?: Rgba; box?: MapBox } {
+  const found = findBackground(data, width, height);
+  const background = found && found[3] >= 10 ? found : undefined;
+  return { background, box: findHouse(data, width, height, background) };
+}
+
+/** FNV-1a fingerprint of the image bytes (cheap next to decoding and re-encoding the image). */
+export function signatureOf(bytes: Uint8Array): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < bytes.length; i++) hash = Math.imul(hash ^ bytes[i], 0x01000193);
+  return `${bytes.length}:${(hash >>> 0).toString(16)}`;
+}
+
+/**
+ * Loads the map image once, then measures the house and, when asked, clears the background. Browser only.
+ * `isUnchanged` gets the image's fingerprint first: when it says the image is the one already on screen,
+ * nothing is decoded or re-encoded.
+ */
+export async function processMapImage(
+  src: string,
+  options: { transparent: boolean; isUnchanged?: (signature: string) => boolean },
+): Promise<MapImageResult> {
   try {
     const response = await fetch(src, { credentials: 'same-origin' });
-    if (!response.ok) return {};
-    const bitmap = await createImageBitmap(await response.blob());
+    if (!response.ok) return { failed: true };
+    const blob = await response.blob();
+    const signature = signatureOf(new Uint8Array(await blob.arrayBuffer()));
+    if (options.isUnchanged?.(signature)) return { signature, unchanged: true };
+    const bitmap = await createImageBitmap(blob);
     const { width, height } = bitmap;
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    if (!ctx) return {};
+    if (!ctx) return { failed: true };
     ctx.drawImage(bitmap, 0, 0);
     bitmap.close?.();
     const image = ctx.getImageData(0, 0, width, height);
-    const background = findBackground(image.data, width, height);
-    const box = findHouse(image.data, width, height, background);
-    if (!options.transparent || !background || background[3] < 10) return { box };
+    const { background, box } = measureMap(image.data, width, height);
+    if (!options.transparent || !background) return { box, signature };
     clearBackground(image.data, background);
     ctx.putImageData(image, 0, 0);
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
-    return { box, url: blob ? URL.createObjectURL(blob) : undefined };
+    const cleared = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+    return { box, signature, url: cleared ? URL.createObjectURL(cleared) : undefined };
   } catch {
-    return {};
+    return { failed: true };
   }
 }
