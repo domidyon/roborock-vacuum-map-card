@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.12.0 — 2026-12-04
 
-- Add two map options (card editor → *Basics*, both off by default): `map_transparent: true` makes the map image's own background transparent, so the map sits on the card (and on glass themes); the background colour is read from the image's border, so it works with any map colours. `map_fit: true` zooms the map onto the house: the map image is mostly empty margin, so the part with the house is measured and the map is zoomed to fill the frame, keeping the top free for the map buttons. Rooms, labels and zones scale with it, and the zoom, pan and reset buttons work on top of it.
+- Add two map options (card editor → *Basics*, both off by default): `map_transparent: true` makes the map image's own background transparent, so the map sits on the card (and on glass themes); the background colour is read from the image's border, so it works with any map colours. `map_fit: true` zooms the map onto the house: the map image is mostly empty margin, so the part with the house is measured and the map is zoomed to fill the frame, keeping the top free for the map buttons. Rooms, labels and zones scale with it, and the zoom, pan and reset buttons work on top of it (pinch zoom is capped so the two together stay within 4×). Switching floors never shows the other floor's map, and the map is only re-measured when it changes, so neither option adds downloads while the robot cleans. Thanks @matanmesika (#26).
 
 ## 0.11.0 — 2026-12-02
 
