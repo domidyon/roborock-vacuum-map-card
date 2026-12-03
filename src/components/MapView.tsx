@@ -3,6 +3,7 @@ import { Eraser, Lock, LockOpen, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react
 import { TransformComponent, TransformWrapper, useControls } from 'react-zoom-pan-pinch';
 import { clampMapZone, createRoomPath, configuredRoomMap, normalizeMapZone, parseCalibrationPoints, parseRooms, roomCenter } from '../map';
 import { areaMissing } from '../health';
+import { fitTransform, processMapImage, type MapImageResult } from '../map-image';
 import { t } from '../i18n';
 import type { FloorConfig, HomeAssistant, Language, MapZone, SelectionMode } from '../types';
 import { HaIcon } from './HaIcon';
@@ -29,6 +30,10 @@ interface MapViewProps {
   selectionMode: SelectionMode;
   zone?: MapZone;
   zoneLaunched?: boolean;
+  /** Make the map image's own background transparent (map_transparent). */
+  transparentBackground?: boolean;
+  /** Zoom the map onto the house instead of showing the whole image (map_fit). */
+  fitToHouse?: boolean;
   onToggle: (segmentId: number) => void;
   onZoneChange: (zone?: MapZone) => void;
 }
@@ -81,6 +86,8 @@ export function MapView({
   selectionMode,
   zone,
   zoneLaunched,
+  transparentBackground,
+  fitToHouse,
   onToggle,
   onZoneChange,
 }: MapViewProps) {
@@ -130,6 +137,54 @@ export function MapView({
     return () => observer.disconnect();
   }, []);
 
+  const mapUrl = (refresh: boolean) => {
+    if (!imagePath) return undefined;
+    const base = hass.hassUrl(imagePath);
+    if (base.startsWith('data:')) return base;
+    const sep = base.includes('?') ? '&' : '?';
+    const version = entity?.last_updated ?? entity?.state ?? '';
+    return `${base}${sep}v=${encodeURIComponent(version)}${refresh && active ? `&r=${refreshTick}` : ''}${retries ? `&retry=${retries}` : ''}`;
+  };
+  const imageUrl = mapUrl(true);
+
+  // Optional touch-ups (transparent background, fit to the house), worked out from the map image.
+  // A result belongs to one map entity, so another floor's result is never shown. The transparent image
+  // follows every refresh (an unchanged image is skipped by its fingerprint); fit only measures the house
+  // again when the map itself changes, so it adds no download to each refresh.
+  const mapEntity = floor.map_entity;
+  const [processed, setProcessed] = useState<MapImageResult & { entity: string; transparent: boolean }>();
+  const processedRef = useRef<typeof processed>(undefined);
+  const failuresRef = useRef(0);
+  const processSource = transparentBackground ? imageUrl : fitToHouse ? mapUrl(false) : undefined;
+  useEffect(() => {
+    if (!processSource) return;
+    let cancelled = false;
+    const transparent = Boolean(transparentBackground);
+    const isUnchanged = (signature: string) => {
+      const previous = processedRef.current;
+      return previous?.entity === mapEntity && previous.transparent === transparent && previous.signature === signature;
+    };
+    void processMapImage(processSource, { transparent, isUnchanged }).then((result) => {
+      if (cancelled) { if (result.url) URL.revokeObjectURL(result.url); return; }
+      if (result.unchanged) { failuresRef.current = 0; return; }
+      const previous = processedRef.current;
+      // Ride out one failed refresh on the last good image; a second one falls back to the original
+      // image, so its normal error and retry handling takes over.
+      if (result.failed && previous?.entity === mapEntity && !previous.failed && failuresRef.current++ < 1) return;
+      if (!result.failed) failuresRef.current = 0;
+      if (previous?.url && previous.url !== result.url) URL.revokeObjectURL(previous.url);
+      const next = { ...result, entity: mapEntity, transparent };
+      processedRef.current = next;
+      setProcessed(next);
+    });
+    return () => { cancelled = true; };
+  }, [processSource, transparentBackground, mapEntity]);
+  // The object URL in use is let go when the map goes away (each new one replaces the last above).
+  useEffect(() => () => { if (processedRef.current?.url) URL.revokeObjectURL(processedRef.current.url); }, []);
+  const current = processed?.entity === mapEntity ? processed : undefined;
+  // Until this map's transparent version is ready, the original (with its solid background) stays hidden.
+  const pendingTransparent = Boolean(transparentBackground) && !current;
+
   let error: string | undefined;
   if (!entity || entity.state === 'unavailable') error = t(language, 'mapMissing');
   else if (!imagePath) error = t(language, 'imageMissing');
@@ -139,13 +194,6 @@ export function MapView({
   if (error) {
     return <div className="map-error" role="alert">{error}</div>;
   }
-  const imageUrl = (() => {
-    const base = hass.hassUrl(imagePath!);
-    if (base.startsWith('data:')) return base;
-    const sep = base.includes('?') ? '&' : '?';
-    const version = entity?.last_updated ?? entity?.state ?? '';
-    return `${base}${sep}v=${encodeURIComponent(version)}${active ? `&r=${refreshTick}` : ''}${retries ? `&retry=${retries}` : ''}`;
-  })();
   if (failedUrl === imageUrl) {
     return (
       <div className="map-error" role="alert">
@@ -155,12 +203,24 @@ export function MapView({
     );
   }
 
+  const layout = (() => {
+    if (!dimensions.width || !dimensions.height || !containerDimensions.width || !containerDimensions.height) return undefined;
+    const scale = Math.min(containerDimensions.width / dimensions.width, containerDimensions.height / dimensions.height);
+    const width = dimensions.width * scale, height = dimensions.height * scale;
+    // Keep the top of the map free for the zoom and lock buttons (they sit over the top of the map area).
+    const reserveTop = Math.max(0, 56 - (containerDimensions.height - height) / 2);
+    const fit = fitToHouse && current?.box ? fitTransform(current.box, width, height, reserveTop) : undefined;
+    return { width, height, fit };
+  })();
+  // Fit already zooms in; pinch zoom is capped so the two together stay within 4×.
+  const fitScale = layout?.fit?.scale ?? 1;
+
   return (
-    <div className={`map-shell ${selectionMode === 'zone' ? 'zone-mode' : ''}`} ref={shellRef}>
+    <div className={`map-shell ${selectionMode === 'zone' ? 'zone-mode' : ''} ${transparentBackground ? 'transparent' : ''}`} ref={shellRef}>
       <TransformWrapper
         initialScale={1}
         minScale={0.75}
-        maxScale={4}
+        maxScale={Math.max(1, 4 / fitScale)}
         centerOnInit
         wheel={{ disabled: locked || selectionMode === 'zone', step: 0.08 }}
         pinch={{ disabled: locked || selectionMode === 'zone' }}
@@ -178,19 +238,20 @@ export function MapView({
         />
         <TransformComponent wrapperClass="map-transform" contentClass="map-content">
           <div
-            className="map-image-wrap"
-            style={(() => {
-              if (!dimensions.width || !dimensions.height || !containerDimensions.width || !containerDimensions.height) return undefined;
-              const scale = Math.min(containerDimensions.width / dimensions.width, containerDimensions.height / dimensions.height);
-              return { width: dimensions.width * scale, height: dimensions.height * scale };
-            })()}
+            className={`map-image-wrap ${fitToHouse ? 'fitted' : ''}`}
+            style={layout && {
+              width: layout.width,
+              height: layout.height,
+              ...(layout.fit && { transform: layout.fit.transform, transformOrigin: layout.fit.transformOrigin }),
+            }}
           >
             <img
-              src={imageUrl}
+              src={(transparentBackground && current?.url) || imageUrl}
+              className={pendingTransparent ? 'pending' : undefined}
               alt={`${floor.name} vacuum map`}
               draggable={false}
               onLoad={(event) => setDimensions({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })}
-              onError={() => setFailedUrl(imageUrl)}
+              onError={(event) => { if (event.currentTarget.getAttribute('src') === imageUrl) setFailedUrl(imageUrl); }}
             />
             {!dimensions.width && <div className="map-loading" role="status">{t(language, 'mapLoading')}</div>}
             {dimensions.width > 0 && dimensions.height > 0 && <svg

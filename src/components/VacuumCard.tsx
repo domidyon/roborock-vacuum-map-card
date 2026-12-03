@@ -306,6 +306,8 @@ export function VacuumCard({ hass, config, connected = true }: VacuumCardProps) 
         selectionMode={selectionMode}
         zone={zone}
         zoneLaunched={execution.floor_id === floor.id && execution.selection_mode === 'zone' && ['starting', 'active'].includes(execution.phase)}
+        transparentBackground={config.map_transparent === true}
+        fitToHouse={config.map_fit === true}
         onToggle={(segmentId) =>
           setSelected((current) => {
             const next = new Set(current);
