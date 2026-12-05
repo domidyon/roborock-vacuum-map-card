@@ -1,4 +1,5 @@
 import type { FloorConfig, JobDraft, PresetConfig, RoborockCapabilities, RoborockVacuumMapCardConfig } from './types';
+import { matchWaterOption } from './water';
 
 export interface AvailablePreset {
   preset: PresetConfig;
@@ -66,8 +67,16 @@ function adaptBuiltInPreset(preset: PresetConfig, capabilities: RoborockCapabili
   if (preset.cleaning_type === 'vacuum' || !preset.mop_intensity || capabilities.mopIntensities.includes(preset.mop_intensity)) {
     return preset;
   }
-  const mopIntensity = MOP_INTENSITY_DEFAULTS.find((option) => capabilities.mopIntensities.includes(option));
+  const mopIntensity = MOP_INTENSITY_DEFAULTS
+    .map((option) => matchWaterOption(option, capabilities.mopIntensities))
+    .find((option) => option !== undefined);
   return mopIntensity ? { ...preset, mop_intensity: mopIntensity } : preset;
+}
+
+// HA 2026.12.0 renamed four water-slider options; a preset saved under the other name keeps working.
+function adaptWaterName(preset: PresetConfig, capabilities: RoborockCapabilities): PresetConfig {
+  const mopIntensity = matchWaterOption(preset.mop_intensity, capabilities.mopIntensities);
+  return mopIntensity && mopIntensity !== preset.mop_intensity ? { ...preset, mop_intensity: mopIntensity } : preset;
 }
 
 function missingOption(
@@ -115,7 +124,8 @@ export function getAvailablePresets(
   const builtIns = config.enable_mop_only
     ? BUILT_IN_PRESETS
     : BUILT_IN_PRESETS.filter((preset) => preset.cleaning_type !== 'mop');
-  return [...builtIns.map((preset) => adaptBuiltInPreset(preset, capabilities)), ...(config.presets ?? [])].map((preset) => {
+  return [...builtIns.map((preset) => adaptBuiltInPreset(preset, capabilities)), ...(config.presets ?? [])].map((original) => {
+    const preset = adaptWaterName(original, capabilities);
     const missing = missingOption(config, capabilities, preset, floor);
     return {
       preset,

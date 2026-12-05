@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.1 — 2026-12-05
+
+- Fix the water-flow slider on water-slider robots (Qrevo Curv, Qrevo Edge, Saros…) in Home Assistant 2026.12.0, which only offered *Slight* (1) and *Moderate* (25) (#27). HA 2026.12.0 lists four of the levels under python-roborock's raw names (`pure_water_flow_small`, `pure_water_flow_middle`, `pure_water_super_begin`, `pure_water_flow_end`); the card now knows them, labels them *Low*, *Medium*, *High* and *Extreme*, and also offers *Gentle*, so the slider has all seven levels. Presets and carried jobs saved under one name keep working when Home Assistant lists the other. Preset scripts (the ones schedules run) exported from now on pick whichever name the entity lists when they run, so they survive the HA release that switches back to `low` / `medium` / `high` / `extreme`; re-create a preset script exported before this version if it sets *Medium*, *Low*, *High* or *Extreme* water flow.
+- The example Vac followed by Mop script (`docs/vacuum-then-mop-script.yaml`) offers *Gentle* and sets the water flow under whichever name the entity lists.
+- The slider shows the Roborock app's numbers for the current seven-step slider (1, 5, 10, 15, 20, 25, 30); robots on older integrations without *Gentle* keep the six-step numbers.
+
 ## 0.12.0 — 2026-12-04
 
 - Add two map options (card editor → *Basics*, both off by default): `map_transparent: true` makes the map image's own background transparent, so the map sits on the card (and on glass themes); the background colour is read from the image's border, so it works with any map colours. `map_fit: true` zooms the map onto the house: the map image is mostly empty margin, so the part with the house is measured and the map is zoomed to fill the frame, keeping the top free for the map buttons. Rooms, labels and zones scale with it, and the zoom, pan and reset buttons work on top of it (pinch zoom is capped so the two together stay within 4×). Switching floors never shows the other floor's map, and the map is only re-measured when it changes, so neither option adds downloads while the robot cleans. Thanks @matanmesika (#26).

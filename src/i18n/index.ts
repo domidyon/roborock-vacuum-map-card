@@ -1,4 +1,5 @@
 import type { Language } from '../types';
+import { waterName } from '../water';
 
 const en = {
   status: 'Status',
@@ -1404,6 +1405,7 @@ const optionLabels: Partial<Record<Language, Record<string, string>>> = {
     slight: 'Minimalny',
     low: 'Niski',
     medium: 'Średni',
+    gentle: 'Łagodny',
     moderate: 'Umiarkowany',
     high: 'Wysoki',
     extreme: 'Ekstremalny',
@@ -1421,6 +1423,7 @@ const optionLabels: Partial<Record<Language, Record<string, string>>> = {
     slight: 'Muy bajo',
     low: 'Bajo',
     medium: 'Medio',
+    gentle: 'Suave',
     moderate: 'Moderado',
     high: 'Alto',
     extreme: 'Extremo',
@@ -1431,7 +1434,9 @@ const optionLabels: Partial<Record<Language, Record<string, string>>> = {
   },
 };
 
-export function optionText(language: Language | undefined, value: string): string {
+export function optionText(language: Language | undefined, raw: string): string {
+  // HA 2026.12.0 shows python-roborock's raw names for four water-slider options.
+  const value = waterName(raw);
   return optionLabels[language ?? 'en']?.[value]
     ?? optionLabels.en?.[value]
     ?? value.replaceAll('_', ' ').replace(/\b\w/g, (character) => character.toUpperCase());

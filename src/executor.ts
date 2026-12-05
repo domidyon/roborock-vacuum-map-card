@@ -1,6 +1,7 @@
 import { detectCapabilities, isVacuumBusy } from './capabilities';
 import { areaMissing } from './health';
 import { preflightChecks } from './preflight';
+import { matchWaterOption } from './water';
 import type { CleaningType, FloorConfig, HomeAssistant, JobDraft, RoborockVacuumMapCardConfig, RoomConfig, VacuumZone } from './types';
 
 const SAFE_SMARTPLAN_EXIT_MODES = new Set(['standard', 'deep', 'deep_plus', 'fast']);
@@ -49,6 +50,12 @@ async function waitForState(
     await sleep(pollMs);
   }
   throw new JobExecutionError('wait_for_state', `${entityId} did not become “${expected}” within ${timeoutMs / 1000}s`);
+}
+
+/** The entity's name for a water flow saved under another HA version's name (see water.ts). */
+function mopIntensityOption(hass: HomeAssistant, entityId: string, option: string): string {
+  const options = hass.states[entityId]?.attributes.options;
+  return matchWaterOption(option, Array.isArray(options) ? options.map(String) : []) ?? option;
 }
 
 function requireOption(hass: HomeAssistant, entityId: string, option: string, operation: string): void {
@@ -232,10 +239,12 @@ export async function executeJob({
       if (!mopMode) throw new JobExecutionError('set_mop_mode', 'The selected profile requires a mop-mode entity');
       requireOption(getHass(), mopMode, draft.mop_mode, 'set_mop_mode');
     }
+    let mopIntensityValue = draft.mop_intensity;
     if (draft.mop_intensity) {
       const mopIntensity = config.entities?.mop_intensity;
       if (!mopIntensity) throw new JobExecutionError('set_mop_intensity', 'The selected profile requires a mop-intensity entity');
-      requireOption(getHass(), mopIntensity, draft.mop_intensity, 'set_mop_intensity');
+      mopIntensityValue = mopIntensityOption(getHass(), mopIntensity, draft.mop_intensity);
+      requireOption(getHass(), mopIntensity, mopIntensityValue, 'set_mop_intensity');
     }
     if (draft.fan_speed) requireFanSpeed(getHass(), config.entity, draft.fan_speed);
     await ensureFloorSelected();
@@ -248,7 +257,7 @@ export async function executeJob({
             cleaning_area_id: areaIds,
             fan_speed: draft.fan_speed,
             mop_mode: draft.mop_mode,
-            mop_intensity: draft.mop_intensity,
+            mop_intensity: mopIntensityValue,
           },
         },
         { entity_id: script },
@@ -302,7 +311,7 @@ export async function executeJob({
     if (draft.cleaning_type !== 'vacuum' && draft.mop_intensity) {
       const mopIntensity = config.entities?.mop_intensity;
       if (!mopIntensity) throw new JobExecutionError('set_mop_intensity', 'The selected profile requires a mop-intensity entity');
-      await selectOption(getHass, mopIntensity, draft.mop_intensity, 'set_mop_intensity', timeoutMs, pollMs, sleep);
+      await selectOption(getHass, mopIntensity, mopIntensityOption(getHass(), mopIntensity, draft.mop_intensity), 'set_mop_intensity', timeoutMs, pollMs, sleep);
     }
 
     // Mop-only keeps suction off; setting a fan speed would re-enable it.

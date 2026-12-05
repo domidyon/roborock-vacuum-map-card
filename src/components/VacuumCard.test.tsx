@@ -231,6 +231,29 @@ describe('vacuum card flows', () => {
     expect(screen.queryByRole('slider', { name: 'Water flow' })).not.toBeInTheDocument();
   });
 
+  it('offers every water flow step under the names HA 2026.12.0 uses (#27)', async () => {
+    const hass = createHass();
+    hass.states['select.mop_intensity'] = {
+      ...hass.states['select.mop_intensity'],
+      state: 'moderate',
+      attributes: { options: ['off', 'slight', 'pure_water_flow_small', 'gentle', 'pure_water_flow_middle', 'moderate', 'pure_water_super_begin', 'pure_water_flow_end'] },
+    };
+    render(<VacuumCard hass={hass} config={configFixture} />);
+    loadMap();
+    await userEvent.click(screen.getByRole('button', { name: 'Kitchen' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Configure job' }));
+    const dialog = screen.getByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('tab', { name: 'Vac & Mop' }));
+    const waterFlow = within(dialog).getByRole('slider', { name: 'Water flow' });
+    expect(waterFlow).toHaveAttribute('max', '6');
+    expect(waterFlow).toHaveValue('3');
+    expect(waterFlow.closest('label')).toHaveTextContent('Medium15');
+    fireEvent.input(waterFlow, { target: { value: '6' } });
+    expect(waterFlow.closest('label')).toHaveTextContent('Extreme30');
+    fireEvent.input(waterFlow, { target: { value: '2' } });
+    expect(waterFlow.closest('label')).toHaveTextContent('Gentle10');
+  });
+
   it('adapts the job sheet to S7 capabilities without exposing SmartPlan', async () => {
     render(<VacuumCard hass={createS7Hass()} config={configFixture} />);
     loadMap();

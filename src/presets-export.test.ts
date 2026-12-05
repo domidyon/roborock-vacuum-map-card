@@ -39,6 +39,18 @@ describe('preset scripts', () => {
     expect(steps).toContain('app_segment_clean');
   });
 
+  it('picks the water flow name the entity lists when the script runs (#27)', () => {
+    const hass = createHass();
+    hass.states['select.mop_intensity'].attributes.options = ['off', 'slight', 'pure_water_flow_small', 'gentle', 'pure_water_flow_middle', 'moderate', 'pure_water_super_begin', 'pure_water_flow_end'];
+    const water = (mop_intensity: string) => {
+      const script = presetScript(hass, configFixture, { ...preset('vacuum_and_mop'), mop_intensity });
+      return (script.config.sequence as Array<{ alias?: string; data?: { option?: string } }>).find((step) => step.alias === 'Water flow')?.data?.option;
+    };
+    expect(water('medium')).toBe("{{ 'pure_water_flow_middle' if 'pure_water_flow_middle' in (state_attr('select.mop_intensity', 'options') or []) else 'medium' }}");
+    expect(water('moderate')).toBe('moderate');
+    expect(() => toYaml(presetScript(hass, configFixture, preset('vacuum_and_mop')).config)).not.toThrow();
+  });
+
   it('refuses presets the robot cannot run', () => {
     expect(() => presetScript(createS7Hass(), configFixture, preset('smartplan'))).toThrow('SmartPlan');
   });

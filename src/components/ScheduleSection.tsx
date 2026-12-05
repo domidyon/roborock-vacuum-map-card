@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { AppIcon } from './AppIcon';
 import { HaIcon } from './HaIcon';
 import { t, tf, type TranslationKey } from '../i18n';
+import { WATER_FLOW_ORDER, waterLevel } from '../water';
 import {
   actionFor,
   appFieldRank,
@@ -20,8 +21,6 @@ import {
   weekdaySet,
   APP_ICON_VALUES,
   SLOW_OPTIONS,
-  WATER_FLOW_ORDER,
-  WATER_LEVEL,
   WEEKDAYS,
   type ScheduleActionConfig,
   type ScheduleDraft,
@@ -186,7 +185,7 @@ function AppWater({ label, field, value, onChange }: { label: string; field: Scr
   const options = selectOptions(field).sort((a, b) => WATER_FLOW_ORDER.indexOf(a.value) - WATER_FLOW_ORDER.indexOf(b.value));
   const index = Math.max(0, options.findIndex((option) => option.value === String(value)));
   const current = options[index];
-  const level = current ? WATER_LEVEL[current.value] : undefined;
+  const level = current ? waterLevel(current.value, options.map((option) => option.value)) : undefined;
   return (
     <div className="app-choice">
       <div className="app-choice-head">

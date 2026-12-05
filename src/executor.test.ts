@@ -31,6 +31,28 @@ describe('job executor', () => {
     expect(calls.some(({ data }) => data?.command === 'set_clean_repeat_times')).toBe(false);
   });
 
+  it('sets a water flow saved as high under the name HA 2026.12.0 lists', async () => {
+    const hass = createHass();
+    hass.states['select.mop_intensity'].attributes.options = ['off', 'slight', 'pure_water_flow_small', 'gentle', 'pure_water_flow_middle', 'moderate', 'pure_water_super_begin', 'pure_water_flow_end'];
+    const options: string[] = [];
+    hass.callService = vi.fn(async (domain, service, data, target) => {
+      if (domain === 'select') {
+        if (target?.entity_id === 'select.mop_intensity') options.push(String(data?.option));
+        hass.states[String(target?.entity_id)].state = String(data?.option);
+      }
+    });
+    await executeJob({
+      getHass: () => hass,
+      config: configFixture,
+      floor: configFixture.floors[0],
+      rooms: [],
+      zone: { x1: 25000, y1: 21000, x2: 28000, y2: 24000 },
+      draft: { preset_id: 'vacuum_and_mop', strategy: 'custom', cleaning_type: 'vacuum_and_mop', fan_speed: 'turbo', mop_mode: 'deep', mop_intensity: 'high', cleaning_count: 1 },
+      pollMs: 0,
+    });
+    expect(options).toEqual(['pure_water_super_begin']);
+  });
+
   it('applies Vac & Mop settings before starting a native Roborock zone', async () => {
     const hass = createHass();
     const calls: string[] = [];

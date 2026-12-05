@@ -8,6 +8,7 @@ import { draftFromPreset } from '../presets';
 import { optionText, t, type TranslationKey } from '../i18n';
 import type { CleaningCount, JobDraft, Language, MopRouteMode, RoborockCapabilities } from '../types';
 import { HaIcon } from './HaIcon';
+import { matchWaterOption, waterLevel as waterLevelOf, waterOptions as waterOptionsOf } from '../water';
 
 interface JobSheetProps {
   language?: Language;
@@ -40,9 +41,6 @@ function pickRoute(routes: string[], wanted: string | undefined): string | undef
   const alias = wanted ? ROUTE_ALIASES[wanted] : undefined;
   return alias && routes.includes(alias) ? alias : routes[0];
 }
-// Water-slider models use slight…extreme; older models (S7) use mild/standard/intense.
-const WATER_FLOW = ['mild', 'standard', 'intense', 'slight', 'low', 'medium', 'moderate', 'high', 'extreme'];
-const WATER_LEVEL: Record<string, number> = { slight: 1, low: 5, medium: 15, moderate: 25, high: 28, extreme: 30 };
 
 const MODE_LABEL_KEYS: Record<typeof MODE_IDS[number], TranslationKey> = {
   smartplan: 'smartPlan',
@@ -128,9 +126,9 @@ export function JobSheet({
   const routeAllowList = (draft.cleaning_type === 'mop' ? mopRoutes?.mop : mopRoutes?.vacuum_and_mop) ?? APP_ROUTES;
   const routes = routeAllowList.filter((option) => capabilities.mopModes.includes(option));
   const selectedRoute = pickRoute(routes, draft.mop_mode);
-  const waterOptions = WATER_FLOW.filter((option) => capabilities.mopIntensities.includes(option));
-  const waterIndex = Math.max(0, waterOptions.indexOf(draft.mop_intensity ?? 'medium'));
-  const waterLevel = WATER_LEVEL[waterOptions[waterIndex]];
+  const waterOptions = waterOptionsOf(capabilities.mopIntensities);
+  const waterIndex = Math.max(0, waterOptions.indexOf(matchWaterOption(draft.mop_intensity ?? 'medium', waterOptions) ?? ''));
+  const waterLevel = waterOptions.length > 0 ? waterLevelOf(waterOptions[waterIndex], waterOptions) : undefined;
   const description = draft.strategy === 'smartplan'
     ? t(language, 'smartPlanDescription')
     : draft.cleaning_type === 'vacuum'

@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { detectCapabilities } from '../../capabilities';
 import { optionText } from '../../i18n';
+import { matchWaterOption } from '../../water';
 import { BUILT_IN_PRESETS, getAvailablePresets } from '../../presets';
 import type { CleaningType, PresetConfig } from '../../types';
 import { IconPicker } from '../fields';
@@ -76,7 +77,7 @@ function PresetCard({ hass, config, language, t, onChange, preset, index }: Sect
         {water && (
           <>
             <OptionSelect label={t('route')} value={preset.mop_mode} options={ROUTES.filter((item) => capabilities.mopModes.includes(item))} language={language} notSet={t('notSet')} onChange={(mop_mode) => update({ mop_mode })} />
-            <OptionSelect label={t('water')} value={preset.mop_intensity} options={capabilities.mopIntensities.filter((item) => !HIDDEN.has(item))} language={language} notSet={t('notSet')} onChange={(mop_intensity) => update({ mop_intensity })} />
+            <OptionSelect label={t('water')} value={matchWaterOption(preset.mop_intensity, capabilities.mopIntensities) ?? preset.mop_intensity} options={capabilities.mopIntensities.filter((item) => !HIDDEN.has(item))} language={language} notSet={t('notSet')} onChange={(mop_intensity) => update({ mop_intensity })} />
           </>
         )}
         {custom && type !== 'vacuum_then_mop' && (

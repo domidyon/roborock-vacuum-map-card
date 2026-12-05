@@ -2,6 +2,7 @@ import { detectCapabilities } from './capabilities';
 import { roomUsable } from './health';
 import { BUILT_IN_PRESETS, getAvailablePresets } from './presets';
 import type { HomeAssistant, PresetConfig, RoborockVacuumMapCardConfig } from './types';
+import { matchWaterOption, WATER_ALIASES } from './water';
 
 const CLEANING_MODE_OPTIONS = { vacuum: 'vacuum', mop: 'mop', vacuum_and_mop: 'vac_and_mop', vacuum_then_mop: 'vac_and_mop' } as const;
 const MAP_TIMEOUT = '00:01:30';
@@ -21,6 +22,18 @@ function sendCommand(vacuum: string, command: string, params: unknown) {
 
 function select(entityId: string, option: string) {
   return { action: 'select.select_option', target: { entity_id: entityId }, data: { option } };
+}
+
+/**
+ * A water flow level with two names (HA 2026.12.0 lists `pure_water_flow_middle` where other
+ * versions list `medium`) becomes a template that picks the name the entity lists when the
+ * script runs, so a scheduled clean keeps working across that Home Assistant update.
+ */
+function waterOptionTemplate(entityId: string, option: string): string {
+  const other = Object.entries(WATER_ALIASES).find(([raw, name]) => raw === option || name === option);
+  if (!other) return option;
+  const [raw, name] = other;
+  return `{{ '${raw}' if '${raw}' in (state_attr('${entityId}', 'options') or []) else '${name}' }}`;
 }
 
 /**
@@ -88,8 +101,10 @@ export function presetScript(hass: HomeAssistant, config: RoborockVacuumMapCardC
         { alias: 'Mop route', ...select(mopMode, preset.mop_mode) },
       );
     }
-    if (type !== 'vacuum' && preset.mop_intensity && config.entities?.mop_intensity) {
-      sequence.push({ alias: 'Water flow', ...select(config.entities.mop_intensity, preset.mop_intensity) });
+    // The entity's name for the preset's water flow; built-ins fall back to their adapted default.
+    const mopIntensity = matchWaterOption(preset.mop_intensity, capabilities.mopIntensities) ?? available.preset.mop_intensity;
+    if (type !== 'vacuum' && mopIntensity && config.entities?.mop_intensity) {
+      sequence.push({ alias: 'Water flow', ...select(config.entities.mop_intensity, waterOptionTemplate(config.entities.mop_intensity, mopIntensity)) });
     }
     if (preset.fan_speed && type !== 'mop') {
       sequence.push({ alias: 'Suction', action: 'vacuum.set_fan_speed', target: { entity_id: vacuum }, data: { fan_speed: preset.fan_speed } });

@@ -31,7 +31,7 @@ roborock_vacuum_then_mop:
       default: medium
       selector:
         select:
-          options: [slight, low, medium, moderate, high, extreme]
+          options: [slight, low, gentle, medium, moderate, high, extreme]
   sequence:
     - alias: Select vacuum-only cleaning
       action: select.select_option
@@ -148,7 +148,13 @@ roborock_vacuum_then_mop:
       target:
         entity_id: select.my_roborock_mop_intensity
       data:
-        option: "{{ mop_intensity }}"
+        # HA 2026.12.0 lists four levels under other names (pure_water_flow_middle for medium...).
+        option: >-
+          {% set names = {'low': 'pure_water_flow_small', 'medium': 'pure_water_flow_middle',
+                          'high': 'pure_water_super_begin', 'extreme': 'pure_water_flow_end'} %}
+          {% set options = state_attr('select.my_roborock_mop_intensity', 'options') or [] %}
+          {% set other = names.get(mop_intensity) or (names.items() | selectattr(1, 'eq', mop_intensity) | map(attribute=0) | first) %}
+          {{ mop_intensity if mop_intensity in options or other not in options else other }}
     - alias: Set one mop pass
       action: vacuum.send_command
       target:

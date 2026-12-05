@@ -1,4 +1,5 @@
 import type { HomeAssistant, RoborockVacuumMapCardConfig } from './types';
+import { WATER_FLOW_ORDER, waterName } from './water';
 
 /**
  * Cleaning schedules through the Scheduler integration (`scheduler` custom component).
@@ -189,12 +190,10 @@ export function roomToggle(field: ScriptField): { on: string; off: string } | un
   return off && on ? { on: on.value, off: off.value } : undefined;
 }
 
-/** Water flow levels in order, from the card's own job sheet: a select of these is a slider. */
-export const WATER_FLOW_ORDER = ['mild', 'standard', 'intense', 'slight', 'low', 'medium', 'moderate', 'high', 'extreme'];
-
+/** A select of water flow levels (see water.ts) is shown as a slider. */
 export function isWaterFlow(field: ScriptField): boolean {
   const values = selectOptions(field).map((option) => option.value);
-  return values.length > 2 && values.every((value) => WATER_FLOW_ORDER.includes(value)) && values.includes('medium');
+  return values.length > 2 && values.every((value) => WATER_FLOW_ORDER.includes(value)) && values.some((value) => waterName(value) === 'medium');
 }
 
 /** Short text of what a schedule cleans: the rooms that are on, then each other choice. */
@@ -219,9 +218,6 @@ export const APP_ICON_VALUES = ['quiet', 'balanced', 'turbo', 'max', 'max_plus',
 
 /** Mop routes that take noticeably longer, highlighted as in the Roborock app. */
 export const SLOW_OPTIONS = ['deep', 'deep_plus'];
-
-/** Water flow levels as the Roborock app numbers them. */
-export const WATER_LEVEL: Record<string, number> = { slight: 1, low: 5, medium: 15, moderate: 25, high: 28, extreme: 30 };
 
 /** The Roborock app's order for job settings: suction, water flow, cleaning count, route. */
 export function appFieldRank(field: ScriptField): number {
