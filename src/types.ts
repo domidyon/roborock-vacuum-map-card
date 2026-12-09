@@ -1,4 +1,4 @@
-export type Language = 'en' | 'nl' | 'pl' | 'tr' | 'es';
+export type Language = 'en' | 'nl' | 'pl' | 'tr' | 'es' | 'fr';
 export type CleaningStrategy = 'custom' | 'smartplan';
 export type CleaningType = 'vacuum' | 'mop' | 'vacuum_and_mop' | 'vacuum_then_mop';
 export type MopRouteMode = 'vacuum_and_mop' | 'mop';

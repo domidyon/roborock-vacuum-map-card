@@ -50,7 +50,7 @@ guesses room boundaries.
 | 🤖 **Robot settings** | Volume, do not disturb hours and off-peak charging from the robot panel, a live system health list and lifetime cleaning time, area and count |
 | 🗓️ **Schedules** | Create, edit, switch and delete cleaning schedules (Scheduler integration) from the *Schedule* button |
 | 📱 **Feels native** | Mobile bottom sheet, desktop dialog, light and dark themes, keyboard support |
-| 🌍 **Translated** | English, Nederlands, Polski, Türkçe, Español ([add yours](#-translations)) |
+| 🌍 **Translated** | English, Nederlands, Polski, Türkçe, Español, Français ([add yours](#-translations)) |
 | 🧩 **Visual editor** | Setup assistant, Re-detect, sections, Home Assistant's own pickers, lossless YAML round-tripping |
 | 🩹 **Diagnostics** | One click copies a redacted report for bug and model reports |
 
@@ -191,7 +191,7 @@ and the [Code of Conduct](CODE_OF_CONDUCT.md). Security issues: see [SECURITY](S
 
 ### 🌍 Translations
 
-The card and the editor are translated into English, Nederlands, Polski, Türkçe and Español.
+The card and the editor are translated into English, Nederlands, Polski, Türkçe, Español and Français.
 [docs/translating.md](docs/translating.md) explains how to add or improve a language.
 Thanks to everyone who contributed Turkish and Polish!
 

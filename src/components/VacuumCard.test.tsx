@@ -32,6 +32,7 @@ describe('relative time formatting', () => {
 
     expect(formatRelativeTime(minutesAgo, 'es')).toBe('hace 5 min');
     expect(formatRelativeTime(daysAgo, 'es')).toBe('hace 3 días');
+    expect(formatRelativeTime(minutesAgo, 'fr')).toBe('il y a 5 min');
     expect(formatRelativeTime(minutesAgo, 'en')).toBe('5 min ago');
     expect(formatRelativeTime(daysAgo, 'en')).toBe('3 days ago');
   });
@@ -393,7 +394,7 @@ describe('vacuum card flows', () => {
     expect(stateLine).toHaveTextContent('Docked · Drying mop · 3 h 54 min remaining');
   });
 
-  it.each(['nl', 'pl', 'es', 'tr'] as const)('renders the card in the configured language (%s)', (language) => {
+  it.each(['nl', 'pl', 'es', 'tr', 'fr'] as const)('renders the card in the configured language (%s)', (language) => {
     render(<VacuumCard hass={createHass()} config={{ ...configFixture, language }} />);
     expect(screen.getByText(t(language, 'stateDocked'))).toBeInTheDocument();
     expect(screen.getByRole('button', { name: t(language, 'entireFloor') })).toBeInTheDocument();

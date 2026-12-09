@@ -11,8 +11,9 @@ describe('card config', () => {
     expect(parsed.future_option).toEqual({ enabled: true });
   });
 
-  it('accepts Spanish as a card language', () => {
+  it('accepts Spanish and French as card languages', () => {
     expect(normalizeConfig({ ...configFixture, language: 'es' }).language).toBe('es');
+    expect(normalizeConfig({ ...configFixture, language: 'fr' }).language).toBe('fr');
   });
 
   it('accepts per-mode mop routes and rejects empty route lists', () => {
