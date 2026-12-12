@@ -394,7 +394,7 @@ describe('vacuum card flows', () => {
     expect(stateLine).toHaveTextContent('Docked · Drying mop · 3 h 54 min remaining');
   });
 
-  it.each(['nl', 'pl', 'es', 'tr', 'fr'] as const)('renders the card in the configured language (%s)', (language) => {
+  it.each(['nl', 'pl', 'es', 'tr', 'fr', 'de'] as const)('renders the card in the configured language (%s)', (language) => {
     render(<VacuumCard hass={createHass()} config={{ ...configFixture, language }} />);
     expect(screen.getByText(t(language, 'stateDocked'))).toBeInTheDocument();
     expect(screen.getByRole('button', { name: t(language, 'entireFloor') })).toBeInTheDocument();

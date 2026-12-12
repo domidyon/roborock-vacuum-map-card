@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add German (Deutsch) across the dashboard card, dock controls, configuration editor, setup assistant and live option labels. New cards default to German when Home Assistant uses German.
+
 ## 0.13.0 — 2026-12-10
 
 - Add French (Français) across the card, dock controls, configuration editor, setup assistant and live option labels. New cards default to French when Home Assistant's language is French (#28).
