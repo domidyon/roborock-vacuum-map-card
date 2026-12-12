@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.14.0 — 2026-12-12
 
-- Add German (Deutsch) across the dashboard card, dock controls, configuration editor, setup assistant and live option labels. New cards default to German when Home Assistant uses German.
+- Add German (Deutsch) across the dashboard card, dock controls, configuration editor, setup assistant and live option labels. New cards default to German when Home Assistant uses German (#29, thanks @TungilG).
 
 ## 0.13.0 — 2026-12-10
 
