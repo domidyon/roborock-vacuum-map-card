@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.15.0 — 2026-12-14
 
-- Add Basque (Euskara) to the card, dock controls, configuration editor, setup assistant and option labels.
+- Add Basque (Euskara) to the card, dock controls, configuration editor, setup assistant and option labels. New cards default to Basque when Home Assistant uses Basque (#30, thanks @jokinzengotita).
 
 ## 0.14.0 — 2026-12-12
 
