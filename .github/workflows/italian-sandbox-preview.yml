@@ -1,0 +1,33 @@
+name: Italian sandbox preview
+on:
+  push:
+    branches: [feature/italian-translation]
+permissions:
+  contents: write
+jobs:
+  sandbox:
+    if: github.repository == 'Quanteneso/roborock-vacuum-map-card'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/italian-translation
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run src/sandbox.test.tsx src/i18n-italian.test.tsx
+      - run: npm run build:sandbox
+      - uses: actions/upload-artifact@v4
+        with:
+          name: roberta-italiano-sandbox
+          path: dist-sandbox/roborock-vacuum-map-card-beta.js
+      - name: Remove temporary preview workflow
+        run: |
+          test "$(git branch --show-current)" = "feature/italian-translation"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm .github/workflows/italian-sandbox-preview.yml
+          git commit -m "chore: finish Italian sandbox preview validation"
+          git push origin HEAD:refs/heads/feature/italian-translation
