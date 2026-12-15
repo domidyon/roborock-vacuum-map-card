@@ -1,0 +1,35 @@
+name: Italian translation validation
+on:
+  push:
+    branches: [feature/italian-translation]
+permissions:
+  contents: write
+jobs:
+  verify-and-build:
+    if: github.repository == 'Quanteneso/roborock-vacuum-map-card'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/italian-translation
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
+      - run: npm run verify
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        with:
+          name: italian-roborock-vacuum-map-card
+          path: dist/roborock-vacuum-map-card.js
+      - name: Commit verified bundle on the translation branch
+        run: |
+          test "$(git branch --show-current)" = "feature/italian-translation"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dist/roborock-vacuum-map-card.js
+          git rm .github/workflows/italian-translation-validation.yml
+          git commit -m "build: regenerate verified Italian translation bundle"
+          git push origin HEAD:refs/heads/feature/italian-translation
