@@ -3,11 +3,13 @@ import { t } from '../../i18n';
 import type { FloorConfig, Language, MapZone, RoborockCapabilities, SelectionMode } from '../../types';
 
 /** Floor tabs and the Rooms/Zone selection switch. */
-export function SelectionTabs({ language, floors, floor, selectionMode, assistedActive, busy, onFloor, onMode }: {
+export function SelectionTabs({ language, floors, floor, selectionMode, selectionModes = ['rooms', 'zone'], assistedActive, busy, onFloor, onMode }: {
   language?: Language;
   floors: FloorConfig[];
   floor: FloorConfig;
   selectionMode: SelectionMode;
+  /** Modes the card offers; with only one the switch is hidden. */
+  selectionModes?: SelectionMode[];
   assistedActive: boolean;
   busy: boolean;
   onFloor: (id: string) => void;
@@ -32,9 +34,9 @@ export function SelectionTabs({ language, floors, floor, selectionMode, assisted
           ))}
         </div>
       )}
-      {!floor.assisted_carry && (
+      {!floor.assisted_carry && selectionModes.length > 1 && (
         <div className="selection-mode-tabs" role="tablist" aria-label={t(language, 'selectionMode')}>
-          {(['rooms', 'zone'] as const).map((mode) => (
+          {selectionModes.map((mode) => (
             <button
               type="button"
               role="tab"

@@ -109,6 +109,8 @@ export const cardConfigSchema = z
     enable_mop_only: z.boolean().optional().default(false),
     map_transparent: z.boolean().optional(),
     map_fit: z.boolean().optional(),
+    default_selection_mode: z.enum(['rooms', 'zone']).optional(),
+    available_selection_modes: z.array(z.enum(['rooms', 'zone'])).min(1).optional(),
     mop_routes: z
       .object({
         vacuum_and_mop: z.array(z.string().min(1)).min(1).optional(),
@@ -187,6 +189,17 @@ export const cardConfigSchema = z
     }
     if (config.default_preset && !presetIds.has(config.default_preset)) {
       ctx.addIssue({ code: 'custom', path: ['default_preset'], message: 'Default preset does not exist' });
+    }
+    if (
+      config.default_selection_mode &&
+      config.available_selection_modes &&
+      !config.available_selection_modes.includes(config.default_selection_mode)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['default_selection_mode'],
+        message: 'Default selection mode must be one of available_selection_modes',
+      });
     }
   });
 

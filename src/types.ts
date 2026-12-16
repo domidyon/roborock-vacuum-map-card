@@ -222,6 +222,10 @@ export interface RoborockVacuumMapCardConfig {
   map_transparent?: boolean;
   /** Zoom the map onto the house (the map image is mostly empty margin). */
   map_fit?: boolean;
+  /** Selection mode the card opens in (must be one of available_selection_modes). Defaults to rooms. */
+  default_selection_mode?: SelectionMode;
+  /** Selection modes the card offers; with one mode the Rooms/Zone switch is hidden. Defaults to both. */
+  available_selection_modes?: SelectionMode[];
   mop_routes?: Partial<Record<MopRouteMode, string[]>>;
   consumables?: ConsumableConfig[];
   /** Overrides the model profile: whether the app offers AI SmartPlan. */

@@ -1,3 +1,4 @@
+import { availableSelectionModes, defaultSelectionMode, effectiveSelectionMode } from '../selection-modes';
 import { X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -50,7 +51,9 @@ export function VacuumCard({ hass, config, connected = true }: VacuumCardProps) 
   const language = config.language;
   const [floorId, setFloorId] = useState(() => initialFloor(config, hass).id);
   const floor = config.floors.find((item) => item.id === floorId) ?? config.floors[0];
-  const [selectionMode, setSelectionMode] = useState<SelectionMode>('rooms');
+  const [selectionModeState, setSelectionMode] = useState<SelectionMode>(() => defaultSelectionMode(config));
+  const selectionMode = effectiveSelectionMode(config, floor, selectionModeState);
+  const selectionModes = availableSelectionModes(config);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [zone, setZone] = useState<MapZone>();
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -162,6 +165,7 @@ export function VacuumCard({ hass, config, connected = true }: VacuumCardProps) 
 
   const switchSelectionMode = (nextMode: SelectionMode) => {
     if (nextMode === 'zone' && floor.assisted_carry) return;
+    if (!selectionModes.includes(nextMode)) return;
     setSelectionMode(nextMode);
     setSelected(new Set());
     setZone(undefined);
@@ -288,6 +292,7 @@ export function VacuumCard({ hass, config, connected = true }: VacuumCardProps) 
         floors={config.floors}
         floor={floor}
         selectionMode={selectionMode}
+        selectionModes={selectionModes}
         assistedActive={assistedActive}
         busy={selectionBusy}
         onFloor={switchFloor}

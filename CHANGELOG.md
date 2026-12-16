@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.16.0 — 2026-12-16
 
 - Add Italian (Italiano) across the card, dock controls, configuration editor, setup assistant and live option labels. New cards default to Italian when Home Assistant uses Italian (#31).
+- Add `default_selection_mode` and `available_selection_modes` to choose which of Rooms / Zone the card offers and which it opens in. With one mode the Rooms/Zone switch is hidden. Also in the visual editor as **Map selection** (#32).
 
 ## 0.15.0 — 2026-12-14
 

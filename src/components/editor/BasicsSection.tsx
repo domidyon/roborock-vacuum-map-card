@@ -1,12 +1,35 @@
 import { detectCapabilities } from '../../capabilities';
 import { compatibility, findCatalogModel } from '../../catalog';
 import type { EditorKey } from '../../i18n/editor';
-import type { Language } from '../../types';
+import { availableSelectionModes, defaultSelectionMode } from '../../selection-modes';
+import type { Language, RoborockVacuumMapCardConfig } from '../../types';
 import { EntityPicker } from '../fields';
 import type { SectionProps } from './shared';
 
 const MODEL_REPORT_URL = 'https://github.com/domidyon/roborock-vacuum-map-card/issues/new?template=model_report.yml';
 const LANGUAGES: Array<[Language, string]> = [['en', 'English'], ['nl', 'Nederlands'], ['pl', 'Polski'], ['tr', 'Türkçe'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch'], ['eu', 'Euskara'], ['it', 'Italiano']];
+
+type ModeChoice = 'both_rooms' | 'both_zone' | 'rooms' | 'zone';
+const MODE_CHOICES: Array<[ModeChoice, EditorKey]> = [
+  ['both_rooms', 'selectionModesBothRooms'],
+  ['both_zone', 'selectionModesBothZone'],
+  ['rooms', 'selectionModesRooms'],
+  ['zone', 'selectionModesZone'],
+];
+
+function modeChoice(config: RoborockVacuumMapCardConfig): ModeChoice {
+  const modes = availableSelectionModes(config);
+  if (modes.length === 1) return modes[0];
+  return defaultSelectionMode(config) === 'zone' ? 'both_zone' : 'both_rooms';
+}
+
+/** Writes a choice back as default_selection_mode / available_selection_modes, leaving defaults unset. */
+function withModeChoice(config: RoborockVacuumMapCardConfig, choice: ModeChoice): RoborockVacuumMapCardConfig {
+  const next = { ...config, default_selection_mode: undefined, available_selection_modes: undefined } as RoborockVacuumMapCardConfig;
+  if (choice === 'both_zone') next.default_selection_mode = 'zone';
+  if (choice === 'rooms' || choice === 'zone') next.available_selection_modes = [choice];
+  return next;
+}
 
 function ModelNote({ hass, config, t }: SectionProps) {
   const { profile, model } = detectCapabilities(hass, config);
@@ -31,6 +54,11 @@ export function BasicsSection(props: SectionProps) {
       </label>
       <label>{t('vacuum')}<EntityPicker hass={hass} domains={['vacuum']} value={config.entity} onChange={(entity) => entity && onChange({ ...config, entity })} /></label>
       <ModelNote {...props} />
+      <label>{t('selectionModes')}
+        <select value={modeChoice(config)} onChange={(event) => onChange(withModeChoice(config, event.target.value as ModeChoice))}>
+          {MODE_CHOICES.map(([value, key]) => <option key={value} value={value}>{t(key)}</option>)}
+        </select>
+      </label>
       <label className="checkbox"><input type="checkbox" checked={config.enable_mop_only === true} onChange={(event) => onChange({ ...config, enable_mop_only: event.target.checked || undefined })} /> {t('mopOnly')}</label>
       <label className="checkbox"><input type="checkbox" checked={config.map_transparent === true} onChange={(event) => onChange({ ...config, map_transparent: event.target.checked || undefined })} /> {t('mapTransparent')}</label>
       <label className="checkbox"><input type="checkbox" checked={config.map_fit === true} onChange={(event) => onChange({ ...config, map_fit: event.target.checked || undefined })} /> {t('mapFit')}</label>
