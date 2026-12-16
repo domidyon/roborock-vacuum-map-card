@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add Italian (Italiano) across the card, dock controls, configuration editor, setup assistant and live option labels. New cards default to Italian when Home Assistant uses Italian (#31).
+
 ## 0.15.0 — 2026-12-14
 
 - Add Basque (Euskara) to the card, dock controls, configuration editor, setup assistant and option labels. New cards default to Basque when Home Assistant uses Basque (#30, thanks @jokinzengotita).

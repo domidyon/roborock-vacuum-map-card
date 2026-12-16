@@ -33,7 +33,7 @@ from what your robot supports) and **Advanced: entities**. Entity fields are mar
 *auto-detected* when they match discovery and *manual* when they differ, and an empty
 field offers the detected entity. Pickers use Home Assistant's own entity, area and icon
 pickers, narrowed to the vacuum's devices. The editor follows your Home Assistant
-language (English, Nederlands, Polski, Español, Türkçe, Français, Deutsch, Euskara); the card's own language is set
+language (English, Nederlands, Polski, Español, Türkçe, Français, Deutsch, Euskara, Italiano); the card's own language is set
 separately.
 
 **Re-detect** compares the config with a fresh discovery and lists each fix or addition
@@ -219,7 +219,7 @@ default_preset: vacuum_only
 | Field | Required | Description |
 |---|---:|---|
 | `entity` | Yes | Roborock `vacuum.*` entity |
-| `language` | No | `en` (default), `nl`, `pl`, or `tr` |
+| `language` | No | `en` (default), `nl`, `pl`, `tr`, `es`, `fr`, `de`, `eu`, or `it` |
 | `entities.map_select` | For 2+ floors | Select entity and live floor options |
 | `entities.cleaning_mode` | Recommended | High-level Roborock mode select (`vacuum`, `vac_and_mop`, and optionally `mop`) |
 | `entities.vacuum_then_mop_script` | Legacy fallback | Cancellable two-phase HA script used only when the active floor has no native routine |
