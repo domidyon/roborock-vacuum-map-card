@@ -279,6 +279,8 @@ Start validates every requested option against live entity options. It then:
 
 Zone mode uses the same validated cleaning-profile sequence, converts the drawn rectangle through the configured `calibration_points`, and calls the official `roborock.set_vacuum_zoned_cleaning` action with normalized `x1`, `y1`, `x2`, `y2`, and repeat count. Zone jobs intentionally expose only Vacuum, Mop, and Vac & Mop; SmartPlan, Vac followed by Mop, and assisted-carry floors remain room/floor workflows.
 
+In Zone mode the map can be zoomed and panned while you draw: the **+** / **−** / reset buttons, a two-finger pinch (which also pans), Ctrl + mouse wheel or a trackpad pinch, and middle-button or Shift + drag to pan. One finger or a plain left-button drag always draws, moves or resizes the zone, and a plain mouse wheel keeps scrolling the dashboard. The zone stays on the same spot of the map while zooming, also with `map_fit`.
+
 Vac followed by Mop presses the active floor's `floor.vacuum_then_mop_routine`. It is always treated as a whole-floor job, and the card deliberately hides suction, water flow, cleaning count, and route because those settings belong to the saved Roborock routine. If a floor has no native routine configured, the older `entities.vacuum_then_mop_script` two-phase orchestration remains available as a compatibility fallback.
 
 The easiest way to create this script is the [Vac followed by Mop blueprint](#script-blueprints). The same script is also available as plain YAML in [`docs/vacuum-then-mop-script.yaml`](vacuum-then-mop-script.yaml); replace its five Roborock entity IDs with your own. Then select the script in the card editor.

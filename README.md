@@ -39,7 +39,7 @@ guesses room boundaries.
 |---|---|
 | 🗺️ **Real maps** | Calibrated Roborock maps with zoom, pan, room labels and accessible SVG room overlays |
 | 🏠 **Room & floor jobs** | Multi-room selection, *Entire floor* with per-room exclusions, and multi-floor homes with automatic map switching |
-| ▭ **Zone cleaning** | Draw, move and resize rectangles for Vacuum, Mop, or Vac & Mop jobs |
+| ▭ **Zone cleaning** | Draw, move and resize rectangles for Vacuum, Mop, or Vac & Mop jobs; zoom in for small zones |
 | 🧠 **App-style modes** | SmartPlan, Vac followed by Mop (native routines), Vac & Mop, Vacuum, and opt-in Mop only |
 | 🎚️ **Only what your robot supports** | Suction, water flow, passes and mop routes are detected live from your entities. Internal Roborock modes stay hidden |
 | 🧽 **Dock control** | Empty, wash, dry, wash frequency/mode/temperature, auto-empty, drying duration, child lock, with confirmation before anything noisy |

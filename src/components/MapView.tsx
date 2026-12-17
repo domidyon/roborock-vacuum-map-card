@@ -50,8 +50,9 @@ function Controls({ locked, zoneMode, hasZone, disabled, clearZoneLabel, onToggl
   const { zoomIn, zoomOut, resetTransform } = useControls();
   return (
     <div className="map-controls">
-      <button type="button" aria-label="Zoom in" onClick={() => zoomIn()} disabled={locked || zoneMode}><ZoomIn /></button>
-      <button type="button" aria-label="Zoom out" onClick={() => zoomOut()} disabled={locked || zoneMode}><ZoomOut /></button>
+      {/* Zone mode has no lock: drawing owns one-finger and left-button drags, so zooming never gets in its way. */}
+      <button type="button" aria-label="Zoom in" onClick={() => zoomIn()} disabled={locked && !zoneMode}><ZoomIn /></button>
+      <button type="button" aria-label="Zoom out" onClick={() => zoomOut()} disabled={locked && !zoneMode}><ZoomOut /></button>
       <button type="button" aria-label="Reset zoom" onClick={() => resetTransform()}><RotateCcw /></button>
       {zoneMode ? (
         <button type="button" aria-label={clearZoneLabel} onClick={onClearZone} disabled={!hasZone || disabled}><Eraser /></button>
@@ -100,7 +101,11 @@ export function MapView({
   const [retries, setRetries] = useState(0);
   const shellRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<ZoneDrag | undefined>(undefined);
+  // Touch pointers down on the zone overlay: a second finger turns the gesture into pinch zoom / pan.
+  const touchesRef = useRef(new Set<number>());
+  const overlayRef = useRef<SVGSVGElement | null>(null);
   const zoneRef = useRef(zone);
+  const zoneMode = selectionMode === 'zone';
   const entity = hass.states[floor.map_entity];
   const rooms = useMemo(() => parseRooms(entity), [entity]);
   const calibration = useMemo(() => parseCalibrationPoints(entity), [entity]);
@@ -111,6 +116,23 @@ export function MapView({
   useEffect(() => {
     zoneRef.current = zone;
   }, [zone]);
+
+  // In Zone mode a one-finger touch or a plain left-button drag draws, moves or resizes the zone, so the
+  // zoom library must not see it (it listens on the wrapper and the window, outside the overlay). Two
+  // fingers, the middle button and Shift + drag still reach it and pinch-zoom or pan the map.
+  const overlayReady = dimensions.width > 0 && dimensions.height > 0;
+  useEffect(() => {
+    const overlay = overlayRef.current;
+    if (!overlay || !zoneMode) return;
+    const onTouchStart = (event: TouchEvent) => { if (event.touches.length === 1) event.stopPropagation(); };
+    const onMouseDown = (event: MouseEvent) => { if (event.button === 0 && !event.shiftKey) event.stopPropagation(); };
+    overlay.addEventListener('touchstart', onTouchStart);
+    overlay.addEventListener('mousedown', onMouseDown);
+    return () => {
+      overlay.removeEventListener('touchstart', onTouchStart);
+      overlay.removeEventListener('mousedown', onMouseDown);
+    };
+  }, [zoneMode, overlayReady]);
 
   // Without fresh hass the token in the map URL expires. Polling it would make
   // Home Assistant count failed logins while the image entity is reloading.
@@ -222,14 +244,15 @@ export function MapView({
         minScale={0.75}
         maxScale={Math.max(1, 4 / fitScale)}
         centerOnInit
-        wheel={{ disabled: locked || selectionMode === 'zone', step: 0.08 }}
-        pinch={{ disabled: locked || selectionMode === 'zone' }}
-        panning={{ disabled: locked || selectionMode === 'zone', excluded: ['room-hitbox'] }}
+        // Zone mode: Ctrl + wheel and trackpad pinch zoom, but a plain wheel still scrolls the dashboard.
+        wheel={{ disabled: locked && !zoneMode, wheelDisabled: zoneMode, step: 0.08 }}
+        pinch={{ disabled: locked && !zoneMode }}
+        panning={{ disabled: locked && !zoneMode, excluded: ['room-hitbox'] }}
         doubleClick={{ disabled: true }}
       >
         <Controls
           locked={locked}
-          zoneMode={selectionMode === 'zone'}
+          zoneMode={zoneMode}
           hasZone={Boolean(zone)}
           disabled={disabled}
           clearZoneLabel={t(language, 'clearZone')}
@@ -254,13 +277,30 @@ export function MapView({
               onError={(event) => { if (event.currentTarget.getAttribute('src') === imageUrl) setFailedUrl(imageUrl); }}
             />
             {!dimensions.width && <div className="map-loading" role="status">{t(language, 'mapLoading')}</div>}
-            {dimensions.width > 0 && dimensions.height > 0 && <svg
+            {overlayReady && <svg
+              ref={overlayRef}
               className={`room-overlay ${selectionMode === 'zone' ? 'drawing-zone' : ''}`}
               viewBox={`0 0 ${dimensions.width} ${dimensions.height}`}
               preserveAspectRatio="xMidYMid meet"
               aria-label={selectionMode === 'zone' ? `${floor.name} zone map` : `${floor.name} rooms`}
               onPointerDown={(event: ReactPointerEvent<SVGSVGElement>) => {
                 if (selectionMode !== 'zone' || disabled) return;
+                if (event.pointerType === 'touch') {
+                  touchesRef.current.add(event.pointerId);
+                  if (touchesRef.current.size > 1) {
+                    // A second finger: this is a pinch, so undo what the first finger started.
+                    const drag = dragRef.current;
+                    if (drag) {
+                      dragRef.current = undefined;
+                      event.currentTarget.releasePointerCapture?.(drag.pointerId);
+                      zoneRef.current = drag.initial;
+                      onZoneChange(drag.initial);
+                    }
+                    return;
+                  }
+                }
+                // Middle button and Shift + drag pan the map instead.
+                if (event.pointerType === 'mouse' && (event.button !== 0 || event.shiftKey)) return;
                 const rect = event.currentTarget.getBoundingClientRect();
                 if (!rect.width || !rect.height) return;
                 const point = {
@@ -313,6 +353,7 @@ export function MapView({
                 event.preventDefault();
               }}
               onPointerUp={(event: ReactPointerEvent<SVGSVGElement>) => {
+                touchesRef.current.delete(event.pointerId);
                 const drag = dragRef.current;
                 if (!drag || drag.pointerId !== event.pointerId) return;
                 const current = zoneRef.current && normalizeMapZone(zoneRef.current);
@@ -328,6 +369,8 @@ export function MapView({
                 event.preventDefault();
               }}
               onPointerCancel={(event: ReactPointerEvent<SVGSVGElement>) => {
+                touchesRef.current.delete(event.pointerId);
+                if (dragRef.current?.pointerId !== event.pointerId) return;
                 dragRef.current = undefined;
                 event.currentTarget.releasePointerCapture?.(event.pointerId);
               }}
