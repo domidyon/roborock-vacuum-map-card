@@ -14,30 +14,43 @@ const browser = await chromium.launch();
 async function page(viewport, path = '') {
   const tab = await browser.newPage({ viewport, deviceScaleFactor: 1 });
   await tab.goto(`${BASE}/${path}`);
+  // The fixture config predates 0.9, so the card offers Re-detect; keep that hint out of the shots.
+  const dismiss = tab.getByRole('button', { name: 'Dismiss' });
+  if (await dismiss.isVisible().catch(() => false)) await dismiss.click();
   return tab;
+}
+
+// Wait for a sheet to finish opening (it fades and slides in) before taking the shot.
+async function settled(tab) {
+  await tab.getByRole('dialog').waitFor();
+  await tab.waitForTimeout(800);
 }
 
 const desktop = await page({ width: 1280, height: 900 });
 await desktop.getByRole('button', { name: 'Kitchen' }).click();
 await desktop.getByRole('button', { name: 'Hallway' }).click();
 await desktop.getByRole('button', { name: 'Configure job' }).click();
+await settled(desktop);
 await desktop.screenshot({ path: `${OUT}/demo-desktop.png`, fullPage: true });
 
 const mobile = await page({ width: 390, height: 844 }, '?theme=dark');
 await mobile.getByRole('button', { name: 'Kitchen' }).click();
 await mobile.getByRole('button', { name: 'Living room' }).click();
 await mobile.getByRole('button', { name: 'Configure job' }).click();
+await settled(mobile);
 await mobile.screenshot({ path: `${OUT}/demo-mobile-dark.png`, fullPage: true });
 
 const checks = await page({ width: 1280, height: 900 }, '?scenario=empty-tank');
 await checks.getByRole('button', { name: 'Kitchen' }).click();
 await checks.getByRole('button', { name: 'Configure job' }).click();
 await checks.getByRole('dialog').getByRole('tab', { name: 'Vac & Mop' }).click();
+await settled(checks);
 await checks.screenshot({ path: `${OUT}/pre-start-checks.png`, fullPage: true });
 
 const maintenance = await page({ width: 1280, height: 900 }, '?scenario=maintenance');
 await maintenance.getByRole('button', { name: /Dock station/ }).click();
 await maintenance.locator('.maintenance-group').scrollIntoViewIfNeeded();
+await settled(maintenance);
 await maintenance.screenshot({ path: `${OUT}/maintenance.png`, fullPage: true });
 
 const wizard = await page({ width: 900, height: 900 }, '?view=editor');

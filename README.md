@@ -37,9 +37,9 @@ guesses room boundaries.
 
 | | |
 |---|---|
-| 🗺️ **Real maps** | Calibrated Roborock maps with zoom, pan, room labels and accessible SVG room overlays |
+| 🗺️ **Real maps** | Calibrated Roborock maps with zoom, pan, room labels and accessible SVG room overlays; optional transparent background and fit-to-house zoom |
 | 🏠 **Room & floor jobs** | Multi-room selection, *Entire floor* with per-room exclusions, and multi-floor homes with automatic map switching |
-| ▭ **Zone cleaning** | Draw, move and resize rectangles for Vacuum, Mop, or Vac & Mop jobs; zoom in for small zones |
+| ▭ **Zone cleaning** | Draw, move and resize rectangles for Vacuum, Mop, or Vac & Mop jobs; zoom in for small zones, or make a zone-only card |
 | 🧠 **App-style modes** | SmartPlan, Vac followed by Mop (native routines), Vac & Mop, Vacuum, and opt-in Mop only |
 | 🎚️ **Only what your robot supports** | Suction, water flow, passes and mop routes are detected live from your entities. Internal Roborock modes stay hidden |
 | 🧽 **Dock control** | Empty, wash, dry, wash frequency/mode/temperature, auto-empty, drying duration, child lock, with confirmation before anything noisy |
@@ -82,6 +82,7 @@ See [supported models](docs/models.md) for what each model profile changes.
 - The official **[Roborock integration](https://www.home-assistant.io/integrations/roborock/)**, with map segments mapped to Home Assistant areas
 - **[Roborock Custom Map](https://github.com/Python-roborock/RoborockCustomMap)**, which provides the calibrated map images with room data
 - [HACS](https://hacs.xyz) (recommended)
+- Optional: the [Scheduler integration](https://github.com/nielsfaber/scheduler-component) for the *Schedule* button
 
 ## 📦 Installation
 
@@ -98,12 +99,17 @@ See [supported models](docs/models.md) for what each model profile changes.
 2. Copy it to `/config/www/`.
 3. Under **Settings → Dashboards → ⋮ → Resources**, add `/local/roborock-vacuum-map-card.js` as a **JavaScript module**.
 
-### Upgrading from 0.8
+### Upgrading
 
 Update through HACS and reload the browser. Your existing card config keeps working as it is:
-nothing is rewritten, and the card type stays `custom:roborock-vacuum-map-card`.
+config options are only ever added, nothing is rewritten, and the card type stays
+`custom:roborock-vacuum-map-card`. New features that need entities (dock, robot and
+maintenance sensors) show up after **Re-detect** in the card editor. See the
+[CHANGELOG](CHANGELOG.md) for what each release adds.
 
-- 0.9 needs **Home Assistant 2026.8** or newer. HACS won't install it on older versions, so they stay on 0.8.
+#### Coming from 0.8 or older
+
+- 0.9 and later need **Home Assistant 2026.8** or newer. HACS won't install it on older versions, so they stay on 0.8.
 - The new pre-start checks, maintenance view and dock sensors only use entities that are in
   your config. Open the card editor and press **Re-detect** to add the ones Home Assistant
   has for your robot. You can accept or skip each suggestion.
@@ -174,11 +180,14 @@ Reporting a bug? Use **Copy diagnostics** in the card editor and paste the resul
 
 ## 🗺️ Roadmap
 
-The road to **1.0** is all about setup that just works:
-
-- ✅ Shipped in 0.9: setup assistant, Re-detect, model profiles and a model catalog,
-  one-click dock helpers, presets as scripts, pre-start checks, maintenance and diagnostics export
-- 🧰 Native dock entities instead of helpers, once Home Assistant's fixes ship and they pass every check
+- ✅ 0.9: setup assistant, Re-detect, model profiles and a model catalog, one-click dock
+  helpers, presets as scripts, pre-start checks, maintenance and diagnostics export
+- ✅ 0.10–0.17: robot panel and system health, Scheduler schedules, transparent and fitted
+  maps, Rooms/Zone selection modes, zoom while drawing zones, and five more languages
+- ✅ Native *Empty mode* select instead of a helper (Home Assistant 2026.11+)
+- 🧰 Next: native entities for the other dock settings (wash, drying, auto-empty) once Home
+  Assistant exposes them as settings rather than actions
+- 🤖 Confirmed support for more models: [send a model report](https://github.com/domidyon/roborock-vacuum-map-card/issues/new?template=model_report.yml)
 
 All work happens on `main`, and every release is tagged from it. See the [CHANGELOG](CHANGELOG.md) for what has already shipped.
 
@@ -193,7 +202,7 @@ and the [Code of Conduct](CODE_OF_CONDUCT.md). Security issues: see [SECURITY](S
 
 The card and the editor are translated into English, Nederlands, Polski, Türkçe, Español, Français, Deutsch, Euskara and Italiano.
 [docs/translating.md](docs/translating.md) explains how to add or improve a language.
-Thanks to everyone who contributed Turkish and Polish!
+Thanks to everyone who contributed a language: Turkish, Polish, Spanish, German, Basque and Italian!
 
 ### 📚 Documentation
 
