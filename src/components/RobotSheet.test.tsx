@@ -237,7 +237,12 @@ describe('robot panel', () => {
       const group = await openSchedules(hass, config);
       await userEvent.click(within(group).getByRole('button', { name: 'Add schedule' }));
       await userEvent.click(within(group).getByRole('tab', { name: 'Vacuum' }));
-      fireEvent.input(within(group).getByLabelText('Time'), { target: { value: '07:30' } });
+      for (const day of ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']) {
+        expect(within(group).getByRole('button', { name: day })).toHaveAttribute('aria-pressed', 'false');
+      }
+      await userEvent.click(within(group).getByRole('button', { name: 'Start' }));
+      await userEvent.click(within(within(group).getByRole('listbox', { name: 'Hour' })).getByRole('option', { name: '07' }));
+      await userEvent.click(within(within(group).getByRole('listbox', { name: 'Minute' })).getByRole('option', { name: '30' }));
       for (const day of ['Sat', 'Sun']) await userEvent.click(within(group).getByRole('button', { name: day }));
       fireEvent.change(within(group).getByLabelText('Kitchen'), { target: { value: 'clean' } });
       expect(within(group).getAllByRole('radio').map((radio) => radio.getAttribute('aria-label'))).toEqual(['Max', 'Quiet']);
@@ -246,11 +251,32 @@ describe('robot panel', () => {
       await userEvent.click(within(group).getByRole('button', { name: 'Save' }));
       await waitFor(() =>
         expect(hass.callService).toHaveBeenCalledWith('scheduler', 'add', {
-          weekdays: ['mon', 'tue', 'wed', 'thu', 'fri'],
+          weekdays: ['sat', 'sun'],
           timeslots: [{ start: '07:30:00', actions: [{ service: 'script.clean', service_data: { cleaning_mode: 'vacuum', kitchen: 'clean', suction: 'max' } }] }],
           repeat_type: 'repeat',
         }),
       );
+    });
+
+    it('creates a single start-only schedule with the 12h wheel and no days', async () => {
+      const { hass, config } = scheduleSetup();
+      config.time_format = '12h';
+      const group = await openSchedules(hass, config);
+      expect(group).toHaveTextContent('03:00 AM · Every day');
+      await userEvent.click(within(group).getByRole('button', { name: 'Add schedule' }));
+      const start = within(group).getByRole('button', { name: 'Start' });
+      await userEvent.click(start);
+      await userEvent.click(within(within(group).getByRole('listbox', { name: 'Hour' })).getByRole('option', { name: '12' }));
+      await userEvent.click(within(within(group).getByRole('listbox', { name: 'AM/PM' })).getByRole('option', { name: 'PM' }));
+      expect(start).toHaveTextContent('12:00 PM');
+      await userEvent.click(within(group).getByRole('button', { name: 'Done' }));
+      expect(start).toHaveAttribute('aria-expanded', 'false');
+      expect(within(group).queryByRole('listbox', { name: 'Hour' })).not.toBeInTheDocument();
+      await userEvent.click(within(group).getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(hass.callService).toHaveBeenCalledWith('scheduler', 'add', expect.objectContaining({
+        repeat_type: 'single', weekdays: ['daily'], start_date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+        timeslots: [{ start: '12:00:00', actions: expect.any(Array) }],
+      })));
     });
 
     it('edits and deletes a schedule', async () => {
@@ -259,7 +285,9 @@ describe('robot panel', () => {
       await userEvent.click(within(group).getByRole('button', { name: 'Edit schedule: Vac & Mop' }));
       expect(within(group).getByLabelText('Kitchen')).toHaveValue('clean');
       expect(within(group).getByRole('tab', { name: 'Vac & Mop' })).toHaveAttribute('aria-selected', 'true');
-      fireEvent.input(within(group).getByLabelText('Time'), { target: { value: '04:15' } });
+      await userEvent.click(within(group).getByRole('button', { name: 'Start' }));
+      await userEvent.click(within(within(group).getByRole('listbox', { name: 'Hour' })).getByRole('option', { name: '04' }));
+      await userEvent.click(within(within(group).getByRole('listbox', { name: 'Minute' })).getByRole('option', { name: '15' }));
       await userEvent.click(within(group).getByRole('button', { name: 'Save' }));
       await waitFor(() =>
         expect(hass.callService).toHaveBeenCalledWith('scheduler', 'edit', expect.objectContaining({ entity_id: 'switch.schedule_abc', weekdays: ['daily'], timeslots: [expect.objectContaining({ start: '04:15:00' })] })),
@@ -270,3 +298,4 @@ describe('robot panel', () => {
     });
   });
 });
+

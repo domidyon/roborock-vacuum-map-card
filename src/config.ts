@@ -49,6 +49,7 @@ export const cardConfigSchema = z
     entity: entityId.refine((value) => value.startsWith('vacuum.'), 'Entity must be a vacuum'),
     name: z.string().optional(),
     language: z.enum(['en', 'nl', 'pl', 'tr', 'es', 'fr', 'de', 'eu', 'it']).optional().default('en'),
+    time_format: z.enum(['24h', '12h']).optional(),
     entities: z
       .object({
         map_select: optionalEntityId,
