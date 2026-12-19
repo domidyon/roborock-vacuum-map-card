@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Improve cleaning schedules with a centred scroll-wheel start-time picker, configurable 24h/12h display, and one-time schedules when no weekdays are selected (the default for new schedules).
+- Improve cleaning schedules with a scroll-wheel start-time picker anchored directly below the time button, configurable 24h/12h display, and one-time schedules when no weekdays are selected (the default for new schedules).
 
 ## 0.17.0 — 2026-12-17
 
