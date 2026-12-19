@@ -47,6 +47,8 @@ export interface SchedulerItem {
   weekdays: string[];
   timeslots: SchedulerTimeslot[];
   repeat_type?: string;
+  start_date?: string | null;
+  end_date?: string | null;
   name?: string | null;
   enabled?: boolean;
   timestamps?: string[];
@@ -145,8 +147,34 @@ export function initialValues(fields: Array<[string, ScriptField]>, data: Record
   return values;
 }
 
+/** Clock display is independent of the canonical HH:mm value sent to Scheduler. */
+export type ScheduleTimeFormat = '24h' | '12h';
+export const validScheduleTime = (time: string): boolean => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time);
+export const padTime = (value: number): string => String(value).padStart(2, '0');
+export function formatScheduleTime(time: string, format: ScheduleTimeFormat = '24h'): string {
+  const value = time.slice(0, 5);
+  if (format === '24h' || !validScheduleTime(value)) return value;
+  const hour = Number(value.slice(0, 2));
+  return `${padTime(hour % 12 || 12)}:${value.slice(3)} ${hour < 12 ? 'AM' : 'PM'}`;
+}
+
+export function scheduleDays(existing?: SchedulerItem): Set<Weekday> {
+  return existing?.repeat_type === 'single' ? new Set() : weekdaySet(existing?.weekdays ?? []);
+}
+
+/** Next occurrence in HA's local calendar, independent of the browser timezone. */
+export function nextScheduleDate(time: string, now = new Date(), timeZone?: string): string {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+    timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(now).map((part) => [part.type, part.value]));
+  const date = new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day)));
+  if (time <= `${parts.hour}:${parts.minute}`) date.setUTCDate(date.getUTCDate() + 1);
+  return date.toISOString().slice(0, 10);
+}
+
 /** Service data for `scheduler.add` or, with `existing`, `scheduler.edit`. Unknown keys of the existing schedule are kept. */
-export function schedulePayload(draft: ScheduleDraft, action: ScheduleActionConfig, existing?: SchedulerItem): Record<string, unknown> {
+export function schedulePayload(draft: ScheduleDraft, action: ScheduleActionConfig, existing?: SchedulerItem, now = new Date(), timeZone?: string): Record<string, unknown> {
   const slot = existing?.timeslots[0];
   const previous = slot?.actions[0]?.service === action.script ? slot.actions[0].service_data ?? {} : {};
   const values = Object.fromEntries(Object.entries(draft.values).filter(([, value]) => value !== undefined && value !== ''));
@@ -158,11 +186,22 @@ export function schedulePayload(draft: ScheduleDraft, action: ScheduleActionConf
     delete slotRest.condition_type;
     delete slotRest.track_conditions;
   }
+  const days = draft.days ?? scheduleDays(existing);
+  const once = days.size === 0;
+  const nextDate = once ? nextScheduleDate(draft.time, now, timeZone) : null;
+  const previousDate = existing?.repeat_type === 'single' ? existing.start_date : null;
   const payload: Record<string, unknown> = {
-    weekdays: draft.days ? weekdayList(draft.days) : existing?.weekdays ?? ['daily'],
+    weekdays: once ? ['daily'] : draft.days ? weekdayList(days) : existing?.weekdays ?? weekdayList(days),
     timeslots: [{ ...slotRest, start: `${draft.time}:00`, actions: [{ service: action.script, service_data: { ...previous, ...action.data, ...values } }] }],
-    repeat_type: existing?.repeat_type ?? 'repeat',
+    repeat_type: once ? 'single' : 'repeat',
   };
+  if (once) {
+    payload.start_date = previousDate && nextDate && previousDate > nextDate ? previousDate : nextDate;
+    payload.end_date = null;
+  } else if (existing?.repeat_type === 'single') {
+    payload.start_date = null;
+    payload.end_date = null;
+  }
   if (existing) payload.entity_id = existing.entity_id;
   if (existing?.name) payload.name = existing.name;
   return payload;

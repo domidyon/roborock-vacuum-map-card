@@ -461,7 +461,28 @@ select option, select optgroup { color: #1c1c1e; background-color: #fff; }
 .schedule-form h4 { margin: 0 0 12px; font-size: 15px; }
 .schedule-form .mode-settings { margin-top: 14px; }
 .schedule-form .mode-settings > .app-field + .app-field { margin-top: 20px; }
-.schedule-time input { width: 100%; min-height: 46px; padding: 8px 12px; border: 1px solid var(--rvm-border); border-radius: 12px; color: var(--rvm-text); background: var(--rvm-surface); font: inherit; font-size: 18px; font-weight: 700; color-scheme: light dark; }
+// Same compact, floating scroll-wheel treatment as the boiler and AC cards.
+.schedule-group { overflow: visible; }
+.schedule-time { position: relative; }
+.schedule-time-control { display: flex; box-sizing: border-box; min-width: 0; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 46px; padding: 6px 8px; border: 1px solid var(--rvm-border); border-radius: 14px; color: var(--rvm-text); background: color-mix(in srgb, var(--rvm-text) 5%, transparent); font: inherit; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; }
+.schedule-time-control:focus-visible { outline: 2px solid var(--rvm-accent); outline-offset: 2px; }
+.schedule-time-control.active { border-color: var(--rvm-accent); box-shadow: 0 0 0 1px var(--rvm-accent) inset; }
+.schedule-time-control ha-icon { color: var(--rvm-muted); --mdc-icon-size: 18px; }
+.schedule-wheel-pop { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); z-index: 30; box-sizing: border-box; width: 230px; max-width: 100%; padding: 6px; border: 1px solid var(--rvm-border); border-radius: 18px; background: color-mix(in srgb, var(--primary-background-color, var(--rvm-surface)) 94%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 14px 40px rgba(0, 0, 0, .45); animation: schedule-wheel-pop .14s ease-out; }
+.schedule-wheel-pop.twelve-hour { width: 280px; }
+@keyframes schedule-wheel-pop { from { opacity: 0; transform: translateX(-50%); } }
+.schedule-wheel { position: relative; display: flex; align-items: center; justify-content: center; gap: 2px; height: 180px; border-radius: 14px; overflow: hidden; }
+.schedule-wheel-band { position: absolute; inset: 72px 4px auto; height: 36px; border-radius: 10px; background: color-mix(in srgb, var(--rvm-text) 12%, transparent); pointer-events: none; }
+.schedule-wheel-column { position: relative; height: 180px; width: 44px; min-width: 34px; overflow-y: scroll; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); }
+.schedule-wheel-column::-webkit-scrollbar { display: none; }
+.schedule-wheel-pad { height: 72px; }
+.schedule-wheel-item { box-sizing: border-box; height: 36px; line-height: 36px; text-align: center; scroll-snap-align: center; color: var(--rvm-text); font-size: 20px; font-variant-numeric: tabular-nums; opacity: .45; cursor: pointer; user-select: none; }
+.schedule-wheel-item.active { opacity: 1; font-weight: 700; }
+.schedule-wheel-unit { position: relative; z-index: 2; min-width: 34px; color: var(--rvm-text); font-size: 14px; font-weight: 600; }
+.schedule-wheel-actions { display: flex; justify-content: center; margin-top: 12px; }
+.schedule-wheel-done { min-width: 120px; padding: 8px 22px; border: 1px solid var(--rvm-border); border-radius: 12px; background: color-mix(in srgb, var(--rvm-text) 5%, transparent); color: var(--rvm-text); font: inherit; font-weight: 600; cursor: pointer; }
+.schedule-wheel-done:hover { box-shadow: var(--card-hover); }
+.schedule-once-hint { color: var(--rvm-muted); font-size: 12px; }
 .schedule-days { gap: 2px; padding: 3px; }
 .schedule-days button { padding: 7px 1px; font-size: 11.5px; text-overflow: clip; }
 .schedule-days button.active { color: var(--rvm-on-accent); background: var(--rvm-accent); }
