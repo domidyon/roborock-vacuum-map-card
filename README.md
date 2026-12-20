@@ -86,7 +86,7 @@ See [supported models](docs/models.md) for what each model profile changes.
 
 ## Cleaning schedules
 
-In **Schedule**, new cleaning schedules use a start time only. No weekdays are selected by default: leave them empty for a one-time run at the next occurrence of that time in Home Assistant's timezone, or select weekdays for a repeating schedule. The scroll-wheel time picker opens in the centre of the scheduling sheet.
+In **Schedule**, new cleaning schedules use a start time only. No weekdays are selected by default: leave them empty for a one-time run at the next occurrence of that time in Home Assistant's timezone, or select weekdays for a repeating schedule. Tap the start time to pick it on a scroll wheel, which opens just below the button.
 
 Choose **Schedule clock format** in the visual editor, or set `time_format: 24h` (default) or `time_format: 12h` (AM/PM) in the card YAML. This changes the display only; Scheduler service data always uses 24-hour times.
 

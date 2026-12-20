@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.18.0 — 2026-12-20
 
-- Improve cleaning schedules with a scroll-wheel start-time picker anchored directly below the time button, configurable 24h/12h display, and one-time schedules when no weekdays are selected (the default for new schedules).
+- Improve cleaning schedules with a scroll-wheel start-time picker anchored directly below the time button, configurable 24h/12h display (`time_format`), and one-time schedules when no weekdays are selected (the default for new schedules) (#35). Thanks @matanmesika.
+- Editing a schedule whose repeat type is *pause* keeps it as *pause*.
 
 ## 0.17.0 — 2026-12-17
 

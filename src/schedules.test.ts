@@ -84,6 +84,7 @@ describe('schedules', () => {
     expect(schedulePayload({ ...draft, days: undefined }, vacAndMop, existing, now, 'Asia/Jerusalem')).toMatchObject({ repeat_type: 'single', start_date: '2026-12-21' });
     expect(schedulePayload({ ...draft, days: new Set<'sun'>(['sun']) }, vacAndMop, existing, now, 'Asia/Jerusalem')).toMatchObject({ repeat_type: 'repeat', weekdays: ['sun'], start_date: null, end_date: null });
     expect(schedulePayload(draft, vacAndMop, item(), now, 'Asia/Jerusalem')).toMatchObject({ repeat_type: 'single' });
+    expect(schedulePayload({ ...draft, days: undefined }, vacAndMop, item({ repeat_type: 'pause' }), now, 'Asia/Jerusalem')).toMatchObject({ repeat_type: 'pause' });
   });
 
   it('formats clock time without changing scheduler data and handles date boundaries', () => {

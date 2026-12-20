@@ -193,7 +193,8 @@ export function schedulePayload(draft: ScheduleDraft, action: ScheduleActionConf
   const payload: Record<string, unknown> = {
     weekdays: once ? ['daily'] : draft.days ? weekdayList(days) : existing?.weekdays ?? weekdayList(days),
     timeslots: [{ ...slotRest, start: `${draft.time}:00`, actions: [{ service: action.script, service_data: { ...previous, ...action.data, ...values } }] }],
-    repeat_type: once ? 'single' : 'repeat',
+    // Keep `pause` (and any other recurring type) when a recurring schedule stays recurring.
+    repeat_type: once ? 'single' : existing?.repeat_type && existing.repeat_type !== 'single' ? existing.repeat_type : 'repeat',
   };
   if (once) {
     payload.start_date = previousDate && nextDate && previousDate > nextDate ? previousDate : nextDate;
