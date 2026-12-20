@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { configFixture, createHass } from './test/fixtures';
-import { scheduleSummary, roomToggle, isWaterFlow, actionFor, cardSchedules, isSimpleSchedule, scheduleActions, schedulePayload, scriptFields, weekdayList, weekdaySet, type SchedulerItem } from './schedules';
+import { scheduleSummary, roomToggle, isWaterFlow, actionFor, cardSchedules, isSimpleSchedule, scheduleActions, schedulePayload, scriptFields, weekdayList, weekdaySet, scheduleDays, formatScheduleTime, nextScheduleDate, validScheduleTime, type SchedulerItem } from './schedules';
 
 const vacAndMop = { name: 'Vac & Mop', script: 'script.clean', data: { cleaning_mode: 'vac_and_mop' } };
 const vacuum = { name: 'Vacuum', script: 'script.clean', data: { cleaning_mode: 'vacuum' }, fields: ['suction'] };
@@ -71,6 +71,30 @@ describe('schedules', () => {
       timeslots: [{ start: '04:00:00', actions: [{ service: 'script.clean', service_data: { cleaning_mode: 'vac_and_mop', kitchen: 'skip', job_source: 'Scheduled' } }] }],
       repeat_type: 'repeat',
     });
+  });
+
+  it('creates and edits one-time schedules without any selected weekdays', () => {
+    const now = new Date('2026-12-19T20:30:00Z');
+    const draft = { action: 0, time: '21:00', days: new Set<never>(), values: {} };
+    const once = schedulePayload(draft, vacAndMop, undefined, now, 'Asia/Jerusalem');
+    expect(once).toMatchObject({ weekdays: ['daily'], repeat_type: 'single', start_date: '2026-12-20', end_date: null });
+    expect(once.timeslots).toEqual([{ start: '21:00:00', actions: [{ service: 'script.clean', service_data: { cleaning_mode: 'vac_and_mop' } }] }]);
+    const existing = item({ repeat_type: 'single', start_date: '2026-12-21' });
+    expect(scheduleDays(existing).size).toBe(0);
+    expect(schedulePayload({ ...draft, days: undefined }, vacAndMop, existing, now, 'Asia/Jerusalem')).toMatchObject({ repeat_type: 'single', start_date: '2026-12-21' });
+    expect(schedulePayload({ ...draft, days: new Set<'sun'>(['sun']) }, vacAndMop, existing, now, 'Asia/Jerusalem')).toMatchObject({ repeat_type: 'repeat', weekdays: ['sun'], start_date: null, end_date: null });
+    expect(schedulePayload(draft, vacAndMop, item(), now, 'Asia/Jerusalem')).toMatchObject({ repeat_type: 'single' });
+  });
+
+  it('formats clock time without changing scheduler data and handles date boundaries', () => {
+    expect(formatScheduleTime('00:05:00', '12h')).toBe('12:05 AM');
+    expect(formatScheduleTime('12:05', '12h')).toBe('12:05 PM');
+    expect(formatScheduleTime('23:59', '12h')).toBe('11:59 PM');
+    expect(formatScheduleTime('23:59:00', '24h')).toBe('23:59');
+    expect(validScheduleTime('24:00')).toBe(false);
+    expect(validScheduleTime('12:60')).toBe(false);
+    expect(nextScheduleDate('23:00', new Date('2026-12-31T20:30:00Z'), 'Asia/Jerusalem')).toBe('2026-12-31');
+    expect(nextScheduleDate('22:30', new Date('2026-12-31T20:30:00Z'), 'Asia/Jerusalem')).toBe('2027-01-01');
   });
 
   it('reads rooms, water flow and a summary from the script fields', () => {

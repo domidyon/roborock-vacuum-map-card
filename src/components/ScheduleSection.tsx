@@ -2,6 +2,7 @@ import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { AppIcon } from './AppIcon';
 import { HaIcon } from './HaIcon';
+import { ScheduleTimePicker } from './ScheduleTimePicker';
 import { t, tf, type TranslationKey } from '../i18n';
 import { WATER_FLOW_ORDER, waterLevel } from '../water';
 import {
@@ -9,6 +10,10 @@ import {
   appFieldRank,
   cardSchedules,
   initialValues,
+  formatScheduleTime,
+  scheduleDays,
+  validScheduleTime,
+  type ScheduleTimeFormat,
   isSimpleSchedule,
   isWaterFlow,
   roomToggle,
@@ -56,12 +61,12 @@ function daysText(language: Language | undefined, weekdays: string[]): string {
   return WEEKDAYS.filter((day) => days.has(day)).map((day) => t(language, DAY_KEYS[day])).join(', ');
 }
 
-function nextRun(language: Language | undefined, item: SchedulerItem): string | undefined {
+function nextRun(language: Language | undefined, item: SchedulerItem, format: ScheduleTimeFormat, timeZone?: string): string | undefined {
   const index = item.next_entries?.[0] ?? 0;
   const timestamp = item.timestamps?.[index];
   const date = timestamp ? new Date(timestamp) : undefined;
   if (!date || isNaN(date.getTime()) || item.enabled === false) return undefined;
-  const when = new Intl.DateTimeFormat(language ?? 'en', { weekday: 'short', hour: '2-digit', minute: '2-digit' }).format(date);
+  const when = new Intl.DateTimeFormat(language ?? 'en', { weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: format === '12h' ? 'h12' : 'h23', timeZone }).format(date);
   return tf(language, 'scheduleNext', { when });
 }
 
@@ -280,7 +285,7 @@ function ScheduleForm({
     return {
       action,
       time: existing ? existing.timeslots[0].start.slice(0, 5) : '09:00',
-      days: existing ? undefined : new Set(WEEKDAYS),
+      days: existing ? undefined : new Set(),
       values: initialValues(scriptFields(hass, actions[action]), slotAction?.service_data),
     };
   });
@@ -288,9 +293,9 @@ function ScheduleForm({
   const fields = scriptFields(hass, action);
   const roomFields = fields.filter(([, field]) => roomToggle(field) || selectorType(field) === 'area');
   const otherFields = fields.filter((entry) => !roomFields.includes(entry)).sort((a, b) => appFieldRank(a[1]) - appFieldRank(b[1]));
-  const days = draft.days ?? weekdaySet(existing?.weekdays ?? []);
+  const days = draft.days ?? scheduleDays(existing);
   const missing = fields.some(([key, field]) => field.required && (draft.values[key] === undefined || draft.values[key] === ''));
-  const valid = /^\d{2}:\d{2}$/.test(draft.time) && days.size > 0 && !missing;
+  const valid = validScheduleTime(draft.time) && !missing;
   const setValue = (key: string, value: unknown) => setDraft((current) => ({ ...current, values: { ...current.values, [key]: value } }));
 
   return (
@@ -324,18 +329,8 @@ function ScheduleForm({
         </div>
       )}
       <section className="mode-settings">
-        <label className="field app-field schedule-time">
-          <span>{t(language, 'scheduleTime')}</span>
-          <input
-            type="time"
-            aria-label={t(language, 'scheduleTime')}
-            value={draft.time}
-            onInput={(event) => {
-              const time = (event.target as HTMLInputElement).value;
-              setDraft((current) => ({ ...current, time }));
-            }}
-          />
-        </label>
+        <ScheduleTimePicker value={draft.time} format={config.time_format ?? '24h'} language={language}
+          onChange={(update) => setDraft((current) => ({ ...current, time: update(current.time) }))} />
         <div className="field app-field">
           <span>{t(language, 'scheduleDays')}</span>
           <div className="option-strip schedule-days" role="group" aria-label={t(language, 'scheduleDays')}>
@@ -359,6 +354,7 @@ function ScheduleForm({
               );
             })}
           </div>
+          {days.size === 0 && <small className="schedule-once-hint">{t(language, 'scheduleOnceHint')}</small>}
         </div>
       </section>
       {otherFields.length > 0 ? (
@@ -448,7 +444,7 @@ export function ScheduleSection({ hass, config, language, onToast }: ScheduleSec
           busy={busy}
           onCancel={() => setEditing(undefined)}
           onSave={async (draft) => {
-            const payload = schedulePayload(draft, actions[draft.action], editing.item);
+            const payload = schedulePayload(draft, actions[draft.action], editing.item, new Date(), hassRef.current.config?.time_zone);
             const saved = await mutate(() => hassRef.current.callService('scheduler', editing.item ? 'edit' : 'add', payload), 'scheduleSaved');
             if (saved) setEditing(undefined);
           }}
@@ -461,7 +457,8 @@ export function ScheduleSection({ hass, config, language, onToast }: ScheduleSec
             const action = actionFor(slot?.actions[0], actions);
             const title = item.name || action?.name || slot?.actions[0]?.service || item.entity_id;
             const enabled = hass.states[item.entity_id] ? hass.states[item.entity_id].state !== 'off' : item.enabled !== false;
-            const next = nextRun(language, item);
+            const format = config.time_format ?? '24h';
+            const next = nextRun(language, item, format, hass.config?.time_zone);
             const editable = isSimpleSchedule(item) && Boolean(action);
             const summary = action ? scheduleSummary(scriptFields(hass, action), slot?.actions[0]?.service_data) : [];
             return (
@@ -469,7 +466,7 @@ export function ScheduleSection({ hass, config, language, onToast }: ScheduleSec
                 <HaIcon className="schedule-icon" icon={action?.icon ?? DEFAULT_ACTION_ICONS[Math.max(0, actions.indexOf(action as ScheduleActionConfig)) % DEFAULT_ACTION_ICONS.length]} />
                 <span className="schedule-text">
                   <strong>{title}</strong>
-                  <small>{[slot?.start.slice(0, 5), daysText(language, item.weekdays), next].filter(Boolean).join(' · ')}</small>
+                  <small>{[slot && formatScheduleTime(slot.start, format), item.repeat_type === 'single' ? t(language, 'scheduleOnce') : daysText(language, item.weekdays), next].filter(Boolean).join(' · ')}</small>
                   {summary.length > 0 && <small className="schedule-summary">{summary.join(' · ')}</small>}
                   {!editable && <small>{t(language, 'scheduleOther')}</small>}
                 </span>
