@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.19.0 — 2026-12-27
 
 - Add Swedish (Svenska) to the card, editor, setup assistant, live options and dock settings. New cards default to Swedish when Home Assistant uses Swedish (#37). Thanks @kfk232.
 
