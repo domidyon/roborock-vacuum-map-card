@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add Swedish (Svenska) to the card, editor, setup assistant, live options and dock settings. New cards default to Swedish when Home Assistant uses Swedish (#37). Thanks @kfk232.
+
 ## 0.18.0 — 2026-12-20
 
 - Improve cleaning schedules with a scroll-wheel start-time picker anchored directly below the time button, configurable 24h/12h display (`time_format`), and one-time schedules when no weekdays are selected (the default for new schedules) (#35). Thanks @matanmesika.
