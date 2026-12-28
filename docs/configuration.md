@@ -245,7 +245,8 @@ default_preset: vacuum_only
 | `entities.total_cleaning_time`, `total_cleaning_area`, `total_cleaning_count`, `last_clean_start` | No | Lifetime statistics and last clean start, shown read-only in the robot panel |
 | `entities.dock_clean_water_empty`, `dock_dirty_water_full` | No | Dock *Clean water box* / *Dirty water box* binary sensors for the pre-start checks |
 | `entities.dock_error` | No | Dock *Dock error* sensor; anything other than `ok` is shown before starting |
-| `entities.dock_clean_fluid_empty`, `dock_detergent_empty` | No | Detergent sensors on docks that have them (shown in the editor; checks are planned) |
+| `entities.dock_clean_fluid_empty` | No | Dock *Cleaning fluid* binary sensor, for the pre-start checks and system health |
+| `entities.dock_detergent_empty` | No | **Ignored.** Home Assistant only has this sensor for Roborock washing machines. Still accepted, so existing configs load |
 | `consumables` | No | Parts shown in the [maintenance view](#maintenance), as a list of `{ kind, sensor, reset_button }`. `kind` is `main_brush`, `side_brush`, `filter`, `sensors`, `strainer`, `mop`, `roller` or `cleaning_brush`; `sensor` is a remaining-time or remaining-life sensor; `reset_button` is the matching Roborock reset button |
 | `entities.*` status fields | No | Compact values shown only when configured and available |
 | `floors` | Yes | One or more floor mappings |
@@ -363,8 +364,11 @@ Before a job starts, the job sheet checks the configured sensors:
 | Check | Applies to | Result |
 |---|---|---|
 | Clean water tank empty, water shortage, mop not attached, water tank not attached | Jobs that use water (everything except Vacuum only) | **Blocks** Start |
-| Dirty water tank full | Jobs that use water | Warning, *Start anyway* |
+| Dirty water tank full, cleaning fluid empty or not installed | Jobs that use water | Warning, *Start anyway* |
 | Dock error, battery below 20 %, a part overdue for maintenance | All jobs | Warning, *Start anyway* |
+
+If you don't use cleaning fluid, clear *Cleaning fluid empty* under **Advanced: entities** to
+stop that warning.
 
 Sensors that are missing, `unknown` or `unavailable` never block a job. The card checks
 again right before sending commands, so a blocked job never reaches the robot.

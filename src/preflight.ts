@@ -7,6 +7,7 @@ export type PreflightCode =
   | 'mop_detached'
   | 'water_box_detached'
   | 'dirty_water_full'
+  | 'cleaning_fluid_empty'
   | 'dock_error'
   | 'low_battery'
   | 'maintenance_overdue';
@@ -58,6 +59,8 @@ export function preflightChecks(
     when('mop_attached', 'off', 'mop_detached', result.blocking);
     when('water_box_attached', 'off', 'water_box_detached', result.blocking);
     when('dock_dirty_water_full', 'on', 'dirty_water_full', result.warnings);
+    // Also on when no fluid was ever installed, so it must never block.
+    when('dock_clean_fluid_empty', 'on', 'cleaning_fluid_empty', result.warnings);
   }
 
   const dockError = entity('dock_error');

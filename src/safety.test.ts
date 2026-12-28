@@ -15,6 +15,7 @@ function withDock(states: Record<string, string>): { hass: HomeAssistant; config
     dock_clean_water_empty: 'binary_sensor.clean_water',
     dock_dirty_water_full: 'binary_sensor.dirty_water',
     dock_error: 'sensor.dock_error',
+    dock_clean_fluid_empty: 'binary_sensor.clean_fluid',
   };
   for (const [entityId, state] of Object.entries({ 'binary_sensor.clean_water': 'off', 'binary_sensor.dirty_water': 'off', 'sensor.dock_error': 'ok', ...states })) {
     hass.states[entityId] = { entity_id: entityId, state, attributes: hass.states[entityId]?.attributes ?? {} };
@@ -82,6 +83,17 @@ describe('pre-start checks', () => {
       { code: 'low_battery', entity_id: 'sensor.battery', detail: '12' },
       { code: 'maintenance_overdue', detail: '1' },
     ]);
+  });
+
+  it('warns water jobs about missing cleaning fluid without blocking them', () => {
+    const { hass, config } = withDock({ 'binary_sensor.clean_fluid': 'on' });
+    expect(preflightChecks(hass, config, VAC_AND_MOP)).toEqual({
+      blocking: [],
+      warnings: [{ code: 'cleaning_fluid_empty', entity_id: 'binary_sensor.clean_fluid' }],
+    });
+    expect(preflightChecks(hass, config, VACUUM)).toEqual({ blocking: [], warnings: [] });
+    hass.states['binary_sensor.clean_fluid'].state = 'unavailable';
+    expect(preflightChecks(hass, config, VAC_AND_MOP).warnings).toEqual([]);
   });
 
   it('never blocks on unknown or unavailable sensors', () => {

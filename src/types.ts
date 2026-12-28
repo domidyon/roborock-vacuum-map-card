@@ -144,6 +144,7 @@ export interface RoborockEntityConfig {
   dock_dirty_water_full?: string;
   dock_error?: string;
   dock_clean_fluid_empty?: string;
+  /** Ignored: Home Assistant's detergent sensor belongs to washing machines. Kept so old configs load. */
   dock_detergent_empty?: string;
 }
 

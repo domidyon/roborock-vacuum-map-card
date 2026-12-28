@@ -18,6 +18,13 @@ describe('model profiles', () => {
     expect(findProfile(undefined)).toBeUndefined();
   });
 
+  it('offers Mop only on the Qrevo Edge 2 Pro and leaves the rest to detection (issue #27)', () => {
+    expect(findProfile('roborock.vacuum.a226')).toMatchObject({ label: 'Qrevo Edge 2 Pro', status: 'community', mop_only: true });
+    const capabilities = detectCapabilities(withModel(createHass(), 'roborock.vacuum.a226'), configFixture);
+    expect(capabilities).toMatchObject({ hasSmartPlan: true, roomRepeatStrategy: 'set_clean_repeat_times' });
+    expect(capabilities.mopRoutes).toBeUndefined();
+  });
+
   it('detects S7-style behavior from live options when no profile matches', () => {
     const capabilities = detectCapabilities(createS7Hass(), configFixture);
     expect(capabilities).toMatchObject({ hasSmartPlan: false, roomRepeatStrategy: 'app_segment_clean', profile: undefined });

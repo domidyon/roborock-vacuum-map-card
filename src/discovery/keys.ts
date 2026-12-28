@@ -58,7 +58,6 @@ export const ENTITY_CANDIDATES: Partial<Record<keyof RoborockEntityConfig, Entit
   dock_dirty_water_full: [{ domain: 'binary_sensor', translation_key: 'dirty_box_full' }],
   dock_error: [{ domain: 'sensor', translation_key: 'dock_error' }],
   dock_clean_fluid_empty: [{ domain: 'binary_sensor', translation_key: 'clean_fluid_empty' }],
-  dock_detergent_empty: [{ domain: 'binary_sensor', translation_key: 'detergent_empty' }],
 };
 
 /**

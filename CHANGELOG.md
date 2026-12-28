@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.0 — 2026-12-28
+
+- Warn before a job that uses water when the dock's cleaning fluid is empty or not installed. You can still start the job. If you don't use cleaning fluid, clear *Cleaning fluid empty* in the editor to stop the warning.
+- Add a community profile for the Qrevo Edge 2 Pro (`roborock.vacuum.a226`), so new cards for it offer Mop only; on an existing card, use Re-detect (#27). Thanks @nysaziomek-source.
+- Remove the *Detergent empty* field from the editor: Home Assistant only has that sensor for Roborock washing machines. Configs that set it still load.
+
 ## 0.19.0 — 2026-12-27
 
 - Add Swedish (Svenska) to the card, editor, setup assistant, live options and dock settings. New cards default to Swedish when Home Assistant uses Swedish (#37). Thanks @kfk232.

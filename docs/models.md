@@ -17,6 +17,7 @@ App behaviour that Home Assistant cannot show is decided in this order:
 |---|---|---|---|---|---|---|---|
 | Qrevo Curv 2 Flow | `roborock.vacuum.a245` | ✅ Tested | yes | no | Vac & Mop: fast, standard, deep_plus | setting |  |
 | Saros 10R | `roborock.vacuum.a144` | 🟢 Community | yes | yes | Vac & Mop: fast, standard<br>Mop: fast, standard, deep, deep_plus | setting |  |
+| Qrevo Edge 2 Pro | `roborock.vacuum.a226` | 🟢 Community | auto | yes | auto | auto |  |
 | S7 / S7+ | `roborock.vacuum.a15` | 🟡 Experimental | no | opt-in | standard, deep, deep_plus | per segment | No cleaning-count setting, so two-pass room jobs use the per-segment repeat. Awaiting hardware confirmation (issue #2). |
 
 ## Known models

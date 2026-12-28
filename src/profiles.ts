@@ -57,6 +57,15 @@ export const MODEL_PROFILES: ModelProfile[] = [
     mop_routes: { vacuum_and_mop: ['fast', 'standard'], mop: ['fast', 'standard', 'deep', 'deep_plus'] },
   },
   {
+    models: ['roborock.vacuum.a226'],
+    label: 'Qrevo Edge 2 Pro',
+    status: 'community',
+    sources: ['Model report by @nysaziomek-source (issue #27, Home Assistant 2026.12.0, confirmed on card v0.12.1)'],
+    // The app offers Mop only. The report lists no routes, so routes, SmartPlan and the
+    // cleaning count come from the robot's flags or live options.
+    mop_only: true,
+  },
+  {
     models: ['roborock.vacuum.a15'],
     label: 'S7 / S7+',
     status: 'experimental',

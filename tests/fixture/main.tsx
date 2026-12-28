@@ -28,6 +28,10 @@ if (scenario === 'empty-tank') {
   hass.states['binary_sensor.clean_water'] = { entity_id: 'binary_sensor.clean_water', state: 'on', attributes: {} };
   config.entities = { ...config.entities, dock_clean_water_empty: 'binary_sensor.clean_water' };
 }
+if (scenario === 'no-cleaning-fluid') {
+  hass.states['binary_sensor.clean_fluid'] = { entity_id: 'binary_sensor.clean_fluid', state: 'on', attributes: {} };
+  config.entities = { ...config.entities, dock_clean_fluid_empty: 'binary_sensor.clean_fluid' };
+}
 if (scenario === 'maintenance') {
   hass.states['sensor.sensor_time_left'] = { entity_id: 'sensor.sensor_time_left', state: '-2.5', attributes: { unit_of_measurement: 'h' } };
   hass.states['sensor.main_brush_time_left'] = { entity_id: 'sensor.main_brush_time_left', state: '246.9', attributes: { unit_of_measurement: 'h' } };

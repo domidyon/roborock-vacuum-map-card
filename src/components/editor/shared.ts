@@ -59,7 +59,6 @@ export const ENTITY_FIELDS: EntityField[] = [
   field('dock_dirty_water_full', 'binary_sensor', 'dock'),
   field('dock_error', 'sensor', 'dock'),
   field('dock_clean_fluid_empty', 'binary_sensor', 'dock'),
-  field('dock_detergent_empty', 'binary_sensor', 'dock'),
   field('dock_mop_wash_frequency', 'input_select', 'helpers', false),
   field('dock_wash_mode', 'input_select', 'helpers', false),
   field('dock_wash_temperature', 'input_select', 'helpers', false),

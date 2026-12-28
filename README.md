@@ -45,7 +45,7 @@ guesses room boundaries.
 | 🧽 **Dock control** | Empty, wash, dry, wash frequency/mode/temperature, auto-empty, drying duration, child lock, with confirmation before anything noisy |
 | 🪜 **Assisted carry** | A guided, reload-safe workflow for cleaning a floor that has no dock |
 | 🛡️ **Safe by design** | Settings stay a draft until you press Start. Every option is validated against live entities, and a failed step aborts before cleaning |
-| 🚰 **Pre-start checks** | An empty clean-water tank or a detached mop blocks a mop job; a full dirty tank, a dock error or low battery gets a warning first |
+| 🚰 **Pre-start checks** | An empty clean-water tank or a detached mop blocks a mop job; a full dirty tank, missing cleaning fluid, a dock error or low battery gets a warning first |
 | 🧹 **Maintenance** | Brush, filter, sensor and strainer life in the dock panel, a badge when something is due, and resets with confirmation |
 | 🤖 **Robot settings** | Volume, do not disturb hours and off-peak charging from the robot panel, a live system health list and lifetime cleaning time, area and count |
 | 🗓️ **Schedules** | Create, edit, switch and delete cleaning schedules (Scheduler integration) from the *Schedule* button |
@@ -190,6 +190,8 @@ Reporting a bug? Use **Copy diagnostics** in the card editor and paste the resul
   helpers, presets as scripts, pre-start checks, maintenance and diagnostics export
 - ✅ 0.10–0.17: robot panel and system health, Scheduler schedules, transparent and fitted
   maps, Rooms/Zone selection modes, zoom while drawing zones, and five more languages
+- ✅ 0.18–0.20: schedule time picker with 12h/24h display, one-time schedules, Swedish, and a
+  pre-start warning for cleaning fluid
 - ✅ Native *Empty mode* select instead of a helper (Home Assistant 2026.11+)
 - 🧰 Next: native entities for the other dock settings (wash, drying, auto-empty) once Home
   Assistant exposes them as settings rather than actions
