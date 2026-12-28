@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.0 — 2026-12-28
+
+The first stable release. It works the same as 0.20.0, so updating needs no changes: your card config keeps working, and config options stay backwards compatible within 1.x.
+
+- Setup assistant, Re-detect and a full visual editor, in 10 languages.
+- Room, floor and zone cleaning on calibrated Roborock maps, with SmartPlan, presets and schedules.
+- Dock and robot controls, pre-start checks and maintenance tracking.
+- S7 / S7+ support stays **experimental** until someone confirms it on a real robot (#2). [Model reports](https://github.com/domidyon/roborock-vacuum-map-card/issues/new?template=model_report.yml) are welcome.
+
+Thanks to everyone who contributed code, translations and reports.
+
 ## 0.20.0 — 2026-12-28
 
 - Warn before a job that uses water when the dock's cleaning fluid is empty or not installed. You can still start the job. If you don't use cleaning fluid, clear *Cleaning fluid empty* in the editor to stop the warning.

@@ -21,7 +21,7 @@ body:
     attributes:
       label: Home Assistant and card version
       description: The card version is printed in the browser console (ROBOROCK-VACUUM-MAP-CARD).
-      placeholder: HA 2026.10.2, card 0.9.0-dev
+      placeholder: HA 2026.10.2, card 1.0.0
     validations:
       required: true
   - type: checkboxes

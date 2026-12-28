@@ -71,6 +71,7 @@ integration supports. Features adapt to the entities your model exposes.
 |---|---|---|
 | Qrevo Curv 2 Flow | ✅ Tested daily | Full dock, multi-floor, assisted carry |
 | Saros 10R | 🟢 Community | Mop only supported (`enable_mop_only: true`) |
+| Qrevo Edge 2 Pro | 🟢 Community | Reported working in [#27](https://github.com/domidyon/roborock-vacuum-map-card/issues/27) |
 | S7 / S7+ | 🟡 Experimental | Profile included, awaiting hardware confirmation ([#2](https://github.com/domidyon/roborock-vacuum-map-card/issues/2)) |
 | Others | ❔ Probably works | [Send a model report](https://github.com/domidyon/roborock-vacuum-map-card/issues/new?template=model_report.yml) |
 
@@ -192,6 +193,8 @@ Reporting a bug? Use **Copy diagnostics** in the card editor and paste the resul
   maps, Rooms/Zone selection modes, zoom while drawing zones, and five more languages
 - ✅ 0.18–0.20: schedule time picker with 12h/24h display, one-time schedules, Swedish, and a
   pre-start warning for cleaning fluid
+- 🎉 **1.0**: the card is feature complete for everyday use. Config options stay backwards
+  compatible within 1.x
 - ✅ Native *Empty mode* select instead of a helper (Home Assistant 2026.11+)
 - 🧰 Next: native entities for the other dock settings (wash, drying, auto-empty) once Home
   Assistant exposes them as settings rather than actions

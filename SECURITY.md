@@ -16,4 +16,4 @@ reports are taken seriously and fixed as soon as possible.
 
 ## Supported versions
 
-Only the latest release and the `beta` branch receive fixes.
+Only the latest release receives fixes.
